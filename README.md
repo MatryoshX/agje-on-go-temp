@@ -34,7 +34,7 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ## Instalasi
 
-Butuh Python 3.9+.
+Butuh Python 3.10+.
 
 ```bash
 git clone https://github.com/MatryoshX/agje-on-go-temp.git

@@ -3,6 +3,12 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.2.2 (2026-12-11)
+
+- Perbaikan CI: Python 3.9 dihapus (tidak tersedia di runner Ubuntu 26.04 dan sudah melewati akhir dukungannya); matriks kini Python 3.10 dan 3.13.
+- Versi minimum program naik ke Python 3.10 (`ruff` target `py310`, README, ROADMAP).
+- `actions/checkout` dan `actions/setup-python` dinaikkan ke `v7` (menghilangkan peringatan Node.js 20).
+
 ## 0.2.1 (2026-12-11)
 
 - Guideline proyek diterapkan: `docs/GUIDELINES.md`, `docs/ROADMAP.md`, `CHANGELOG.md`.

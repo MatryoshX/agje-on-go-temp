@@ -20,7 +20,7 @@ mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkint
 
 | Hal | Keputusan |
 |---|---|
-| Bahasa dan versi | Python 3.9 atau lebih baru |
+| Bahasa dan versi | Python 3.10 atau lebih baru (sebelum CP3.1: 3.9) |
 | Pustaka | `pillow`, `numpy`, `fonttools`; Tkinter (bawaan Python) untuk GUI. Dependensi baru butuh alasan tertulis |
 | Alat pengembangan | `ruff` (format dan lint, versi dikunci di `requirements-dev.txt`), `unittest` untuk tes |
 | Perintah pemeriksaan | `python scripts/check.py` (hijau sebelum commit) |
@@ -35,7 +35,7 @@ mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkint
 | Commit | Satu baris: `CPn: deskripsi` (nomor CP di bagian 6) |
 | Tag | `vX.Y.Z` beranotasi untuk tiap rilis (tanpa tag `cpN` di tingkat Ringan) |
 | Cabang | Langsung di `main`; branch hanya untuk eksperimen berisiko (guideline bagian 5.4) |
-| CI | GitHub Actions menjalankan `scripts/check.py` (Python 3.9 dan 3.12, Ubuntu) |
+| CI | GitHub Actions menjalankan `scripts/check.py` (Python 3.10 dan 3.13, Ubuntu) |
 
 ## 4. Penyimpangan dari guideline
 
@@ -66,6 +66,7 @@ mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkint
 | CP1 | 0.1.0 | Skrip awal `nirmana.py`: mode `eye` dan `vortex`, paket GitHub pertama | Gambar 1024x1024 terbentuk, repo di GitHub |
 | CP2 | 0.2.0 | GUI, pemilih font Jepang, tab warna, preset, kanji joyo + jinmeiyo, kode dipecah jadi paket `agje/` | `python gui.py` membuka GUI, preview dan galeri variasi bekerja, tes lulus |
 | CP3 | 0.2.1 | Guideline diterapkan: ROADMAP, `check.py`, ruff, CI, CHANGELOG, `docs/DATA.md`, `.gitattributes` | `check.py` semua `[OK]`, GUI tetap berjalan, workflow CI hijau di GitHub |
+| CP3.1 | 0.2.2 | Perbaikan CI: hapus Python 3.9, matriks 3.10 dan 3.13, naikkan versi action | Workflow CI hijau di seluruh matriks dan lencana README `passing`; `check.py` semua `[OK]` |
 
 ## 7. Backlog (usulan, belum disetujui)
 
@@ -91,7 +92,8 @@ file font di repo.
 |---|---|---|---|
 | CP1 | Selesai | v0.1.0 | 2026-12-09 |
 | CP2 | Selesai | v0.2.0 | 2026-12-11 |
-| CP3 | Selesai | v0.2.1 | 2026-12-11 |
+| CP3 | Selesai dengan temuan (A4 dan A6: CI merah di Python 3.9, diperbaiki di CP3.1) | v0.2.1 | 2026-12-11 |
+| CP3.1 | Dikirim, menunggu verifikasi pemilik | v0.2.2 | - |
 
 Tanggal "Selesai" = tanggal commit masuk ke GitHub.
 
@@ -115,6 +117,19 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   ruff 0.17.7): `check.py` hijau, 7 tes lulus, GUI dibuka di layar virtual. BELUM diuji: workflow CI di
   GitHub, `check.py` di Windows/macOS, Python 3.9 sungguhan (hanya diperiksa lewat `ruff` target `py39`),
   dan GUI di komputer pemilik setelah pemformatan; itulah yang diverifikasi pemilik.
+- 2026-12-11, CP3.1 (versi 0.2.2; perbaikan CP3, tanpa perubahan fitur): (1) Temuan verifikasi CP3 (A4, A6):
+  job CI Python 3.9 gagal di langkah `setup-python` karena `ubuntu-latest` kini Ubuntu 26.04 dan manifes
+  `actions/python-versions` tidak memuat build 3.9 untuk 26.04 (3.9 hanya ada untuk 22.04 dan 24.04; 3.10
+  sampai 3.14 ada untuk 26.04, dicek di manifes). Kode tidak bermasalah; `check.py` belum pernah berjalan di 3.9.
+  (2) Keputusan pemilik: Python 3.9 tidak dipertahankan (sudah melewati akhir dukungannya, tidak ada pengguna
+  yang membutuhkannya). Versi minimum menjadi 3.10; matriks CI 3.10 (batas bawah) dan 3.13 (versi di komputer
+  pemilik, 3.13.1); `ruff` target `py310`. Runner tidak dikunci ke Ubuntu lama karena hanya menunda masalah.
+  (3) Peringatan Node.js 20: `actions/checkout` dan `actions/setup-python` dinaikkan dari `v4`/`v5` ke `v7`
+  (rilis mayor terbaru menurut hasil pencarian; setup-python berjalan di Node.js 24 sejak `v6`). Bila `v7`
+  bermasalah di runner, mundur ke `v6`.
+  Tidak ada perubahan dependensi, format preset, atau perilaku program.
+  BELUM diuji: workflow CI di GitHub (termasuk `v7` kedua action), dan 3.10 sungguhan di komputer mana pun
+  (hanya `ruff` target `py310`); itulah yang diverifikasi pemilik.
 
 ## 11. Glosarium singkat
 
