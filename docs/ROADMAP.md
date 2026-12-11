@@ -90,8 +90,8 @@ file font di repo.
 | CP | Status | Tag git | Tanggal |
 |---|---|---|---|
 | CP1 | Selesai | v0.1.0 | 2026-12-09 |
-| CP2 | Paket sudah dikirim, menunggu commit pemilik | v0.2.0 | - |
-| CP3 | Dikerjakan (menunggu verifikasi pemilik dan hasil CI pertama) | v0.2.1 | - |
+| CP2 | Selesai | v0.2.0 | 2026-12-11 |
+| CP3 | Selesai | v0.2.1 | 2026-12-11 |
 
 Tanggal "Selesai" = tanggal commit masuk ke GitHub.
 
