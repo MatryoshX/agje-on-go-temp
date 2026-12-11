@@ -123,6 +123,34 @@ Git menandai file bermasalah dengan `<<<<<<<`, `=======`, `>>>>>>>`.
 
 Batalkan proses kalau bingung: `git rebase --abort`.
 
+## 2b. Memperbarui repo dengan versi baru dari ZIP
+
+Untuk repo yang sudah ada di lokal (mis. `agje-on-go-temp`):
+
+```bash
+cd agje-on-go-temp
+git pull                                   # pastikan lokal terbaru
+git switch -c fitur-gui                    # kerjakan di branch (disarankan)
+
+# salin isi ZIP ke folder ini dan timpa file yang sama, lalu hapus file lama
+# yang sudah tidak dipakai:
+git rm --ignore-unmatch examples/eye-japan.png examples/eye-teal-circle.png \
+       examples/vortex.png examples/vortex-amber-circle.png
+
+pip install -r requirements.txt
+python -m unittest discover -s tests -v    # opsional: uji cepat
+python gui.py                              # coba GUI
+
+git add -A
+git status                                 # periksa isinya
+git commit -m "Tambah GUI, pemilih font Jepang, tab warna, preset"
+git push -u origin fitur-gui
+```
+
+Lalu di GitHub buka **Compare & pull request**, **Merge**, dan di lokal:
+`git switch main && git pull`. Kalau tidak memakai branch, ganti dua baris
+branch dengan `git push` biasa.
+
 ## 3. Bila terlanjur membuat repo dengan README di GitHub
 
 Dua pilihan:

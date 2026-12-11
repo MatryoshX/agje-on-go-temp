@@ -8,6 +8,10 @@ venv/
 # Hasil generate (contoh yang dipamerkan ada di examples/)
 output/
 
+# Font pribadi: taruh di fonts/ tapi jangan di-commit (cek lisensi font)
+fonts/*
+!fonts/README.md
+
 # OS / editor
 .DS_Store
 Thumbs.db
