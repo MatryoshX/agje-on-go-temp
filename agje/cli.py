@@ -1,14 +1,14 @@
 """Antarmuka baris perintah."""
+
 import argparse
 import json
 import os
 import shlex
-import sys
 
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .core import Options, render
-from .themes import PRESETS, COLOR_KEYS, DEFAULT_THEME, get_theme, hex_to_rgb, random_theme, rgb_to_hex
+from .themes import COLOR_KEYS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 
 # --------------------------------------------------------------------------
@@ -35,8 +35,12 @@ def to_cli(o, out=None):
         a += ["--font", o.font_path, "--font-index", str(o.font_index)]
     if o.kanji_set != d.kanji_set:
         a += ["--kanji", o.kanji_set]
-    for flag, val in (("--no-hiragana", not o.use_hiragana), ("--no-katakana", not o.use_katakana),
-                      ("--no-kanji", not o.use_kanji), ("--circle", o.circle)):
+    for flag, val in (
+        ("--no-hiragana", not o.use_hiragana),
+        ("--no-katakana", not o.use_katakana),
+        ("--no-kanji", not o.use_kanji),
+        ("--circle", o.circle),
+    ):
         if val:
             a.append(flag)
     if tuple(o.weights) != tuple(d.weights):
@@ -50,8 +54,18 @@ def to_cli(o, out=None):
         if o.bg_chars:
             a.append("--bg-chars")
     else:
-        a += ["--arms", str(o.arms), "--twist", f"{o.twist:g}", "--gap", f"{o.gap:g}",
-              "--outer-radius", f"{o.outer_radius:g}", "--core-char", o.core_char]
+        a += [
+            "--arms",
+            str(o.arms),
+            "--twist",
+            f"{o.twist:g}",
+            "--gap",
+            f"{o.gap:g}",
+            "--outer-radius",
+            f"{o.outer_radius:g}",
+            "--core-char",
+            o.core_char,
+        ]
         if o.upright:
             a.append("--upright")
     base = PRESETS.get(o.theme.name) or PRESETS[DEFAULT_THEME]
@@ -86,11 +100,13 @@ def _common(p):
     g.add_argument("--extra-chars", help="karakter tambahan untuk dipakai")
     g = p.add_argument_group("warna")
     g.add_argument("--theme", "--palette", dest="theme", help="preset: " + ", ".join(PRESETS))
-    g.add_argument("--random-theme", nargs="?", const=-1, type=int, metavar="SEED",
-                   help="tema warna acak (opsional: seed)")
+    g.add_argument(
+        "--random-theme", nargs="?", const=-1, type=int, metavar="SEED", help="tema warna acak (opsional: seed)"
+    )
     g.add_argument("--accent", help="warna aksen hex, mis. #BC002D")
-    g.add_argument("--color", action="append", metavar="KUNCI=#HEX",
-                   help="ubah satu warna. Kunci: " + ", ".join(COLOR_KEYS))
+    g.add_argument(
+        "--color", action="append", metavar="KUNCI=#HEX", help="ubah satu warna. Kunci: " + ", ".join(COLOR_KEYS)
+    )
     g.add_argument("--arm-color", action="append", metavar="#HEX", help="warna lengan vortex (boleh berulang)")
     g.add_argument("--hue", type=float, help="geser hue (derajat, -180..180)")
     g.add_argument("--sat", type=float, help="pengali saturasi (1 = tetap)")
@@ -108,8 +124,13 @@ def build_parser():
     pe = sub.add_parser("eye", help="mata dari karakter", **sk)
     _common(pe)
     pe.add_argument("--ornaments", choices=["none", "rings", "full"])
-    pe.add_argument("--density", "--attempts", dest="density", type=int,
-                    help="percobaan per tahap; makin besar makin padat (bawaan 400000)")
+    pe.add_argument(
+        "--density",
+        "--attempts",
+        dest="density",
+        type=int,
+        help="percobaan per tahap; makin besar makin padat (bawaan 400000)",
+    )
     pe.add_argument("--orb-count", type=int)
     pe.add_argument("--bg-chars", action="store_true")
 
@@ -154,7 +175,7 @@ def options_from_args(args, mode):
         try:
             t = get_theme(ns["theme"])
         except KeyError as e:
-            raise SystemExit(str(e))
+            raise SystemExit(str(e)) from None
     if "random_theme" in ns:
         seed = ns["random_theme"] if ns["random_theme"] >= 0 else ns.get("seed", 1)
         t = random_theme(seed)
@@ -177,8 +198,20 @@ def options_from_args(args, mode):
     o.theme = t
 
     # --- lainnya ---
-    simple = ["seed", "kanji_set", "extra_chars", "min_size", "ornaments", "density", "orb_count",
-              "arms", "twist", "gap", "outer_radius", "core_char"]
+    simple = [
+        "seed",
+        "kanji_set",
+        "extra_chars",
+        "min_size",
+        "ornaments",
+        "density",
+        "orb_count",
+        "arms",
+        "twist",
+        "gap",
+        "outer_radius",
+        "core_char",
+    ]
     mapping = {"kanji": "kanji_set"}
     for k, v in ns.items():
         k2 = mapping.get(k, k)
@@ -195,7 +228,7 @@ def options_from_args(args, mode):
             w = tuple(float(x) for x in ns["weights"].split(","))
             assert len(w) == 3
         except Exception:
-            raise SystemExit("--weights harus tiga angka, mis. 1,1,2")
+            raise SystemExit("--weights harus tiga angka, mis. 1,1,2") from None
         o.weights = w
     return o
 
@@ -206,19 +239,25 @@ def main(argv=None):
 
     if cmd == "gui":
         from .gui import run
+
         return run()
 
     if cmd == "fonts":
-        infos = fontlib.scan_fonts(use_cache=not getattr(args, "rescan", False),
-                                   include_other_cjk=getattr(args, "all_cjk", False))
+        infos = fontlib.scan_fonts(
+            use_cache=not getattr(args, "rescan", False), include_other_cjk=getattr(args, "all_cjk", False)
+        )
         q = getattr(args, "search", "").lower()
         n = 0
         for f in infos:
             if q and q not in f"{f.family} {f.style}".lower():
                 continue
             n += 1
-            print(f"{f.family} {f.style}".strip().ljust(46), f"kanji {round(f.kanji * 100):3d}%",
-                  f"index={f.index}", f.path)
+            print(
+                f"{f.family} {f.style}".strip().ljust(46),
+                f"kanji {round(f.kanji * 100):3d}%",
+                f"index={f.index}",
+                f.path,
+            )
         print(f"\n{n} font ditampilkan.")
         return
 
@@ -232,7 +271,7 @@ def main(argv=None):
     try:
         img = render(o, progress=prog)
     except (ValueError, RuntimeError) as e:
-        raise SystemExit(f"Gagal: {e}")
+        raise SystemExit(f"Gagal: {e}") from None
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     img.save(out, optimize=True)
     print("Tersimpan:", out)

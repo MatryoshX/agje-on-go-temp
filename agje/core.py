@@ -1,4 +1,5 @@
 """Mesin render nirmana: mode eye dan vortex. Dipakai oleh CLI dan GUI."""
+
 import math
 import random
 from dataclasses import dataclass, field, fields
@@ -7,8 +8,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from . import fonts as fontlib
-from .charsets import HIRAGANA, KATAKANA, KANJI_SETS
-from .themes import Theme, get_theme, DEFAULT_THEME
+from .charsets import HIRAGANA, KANJI_SETS, KATAKANA
+from .themes import DEFAULT_THEME, Theme, get_theme
 
 S = 1024
 CX = CY = S / 2
@@ -20,25 +21,25 @@ class Cancelled(Exception):
 
 @dataclass
 class Options:
-    mode: str = "eye"                  # "eye" | "vortex"
+    mode: str = "eye"  # "eye" | "vortex"
     seed: int = 1
     # font
-    font_path: str = ""                # kosong = otomatis
+    font_path: str = ""  # kosong = otomatis
     font_index: int = 0
     # karakter
     kanji_set: str = "joyo+jinmei"
     use_hiragana: bool = True
     use_katakana: bool = True
     use_kanji: bool = True
-    weights: tuple = (1.0, 1.0, 1.0)   # peluang relatif hiragana, katakana, kanji
+    weights: tuple = (1.0, 1.0, 1.0)  # peluang relatif hiragana, katakana, kanji
     extra_chars: str = ""
     # warna
     theme: Theme = field(default_factory=lambda: get_theme(DEFAULT_THEME))
     # umum
     circle: bool = False
-    min_size: int = 0                  # 0 = bawaan mode (eye 7, vortex 5)
+    min_size: int = 0  # 0 = bawaan mode (eye 7, vortex 5)
     # eye
-    ornaments: str = "full"            # none | rings | full
+    ornaments: str = "full"  # none | rings | full
     density: int = 400000
     orb_count: int = 22
     bg_chars: bool = False
@@ -93,6 +94,7 @@ class GlyphPicker:
 
 def build_picker(opts, rng, allowed):
     """allowed: himpunan code point yang ada di font (None = tanpa filter)."""
+
     def filt(chars):
         chars = list(dict.fromkeys(c for c in chars if not c.isspace()))
         if allowed is not None:
@@ -100,9 +102,11 @@ def build_picker(opts, rng, allowed):
         return chars
 
     groups, weights = [], []
-    for use, chars, w in ((opts.use_hiragana, HIRAGANA, opts.weights[0]),
-                          (opts.use_katakana, KATAKANA, opts.weights[1]),
-                          (opts.use_kanji, KANJI_SETS[opts.kanji_set], opts.weights[2])):
+    for use, chars, w in (
+        (opts.use_hiragana, HIRAGANA, opts.weights[0]),
+        (opts.use_katakana, KATAKANA, opts.weights[1]),
+        (opts.use_kanji, KANJI_SETS[opts.kanji_set], opts.weights[2]),
+    ):
         if use and w > 0:
             g = filt(chars)
             if g:
@@ -285,8 +289,9 @@ def render_eye(opts, theme, picker, get_font, rng, prog):
             if x0 < 0 or y0 < 0 or x1 >= S or y1 >= S:
                 continue
             q = int(half * 0.9)
-            if not (label[y - q, x - q] == lab == label[y + q, x + q]
-                    and label[y - q, x + q] == lab == label[y + q, x - q]):
+            if not (
+                label[y - q, x - q] == lab == label[y + q, x + q] and label[y - q, x + q] == lab == label[y + q, x - q]
+            ):
                 continue
             if occ[y0:y1, x0:x1].any():
                 continue
@@ -349,12 +354,13 @@ def render_vortex(opts, theme, picker, get_font, rng, prog):
 
     # cahaya di ujung terowongan
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
-    g = np.exp(-(np.hypot(xx - CX, yy - CY) / (r_min * 0.75)) ** 2)[:, :, None] * 0.9
+    g = np.exp(-((np.hypot(xx - CX, yy - CY) / (r_min * 0.75)) ** 2))[:, :, None] * 0.9
     arr = np.asarray(img, np.float32) * (1 - g) + np.array(theme.core_glow, np.float32) * g
     img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
     if opts.core_char:
-        ImageDraw.Draw(img).text((CX, CY), opts.core_char, font=get_font(max(8, int(r_min * 1.05))),
-                                 fill=tuple(theme.core_char), anchor="mm")
+        ImageDraw.Draw(img).text(
+            (CX, CY), opts.core_char, font=get_font(max(8, int(r_min * 1.05))), fill=tuple(theme.core_char), anchor="mm"
+        )
     prog(1.0, f"Selesai: {placed} karakter")
     return img
 

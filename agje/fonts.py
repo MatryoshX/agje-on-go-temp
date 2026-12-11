@@ -1,18 +1,20 @@
 """Pencarian font Jepang di sistem dan pengecekan cakupan karakternya."""
+
 import json
 import os
 import re
 import sys
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from functools import lru_cache
 from pathlib import Path
 
 from PIL import ImageFont
 
-from .charsets import HIRAGANA, KATAKANA, JOYO, JINMEI
+from .charsets import HIRAGANA, JINMEI, JOYO, KATAKANA
 
 try:
-    from fontTools.ttLib import TTFont, TTCollection
+    from fontTools.ttLib import TTCollection, TTFont
+
     HAVE_FONTTOOLS = True
 except ImportError:  # pragma: no cover
     HAVE_FONTTOOLS = False
@@ -34,8 +36,8 @@ class FontInfo:
     index: int
     family: str
     style: str
-    kana: float    # 0..1, cakupan hiragana+katakana dasar
-    kanji: float   # 0..1, cakupan joyo+jinmeiyo
+    kana: float  # 0..1, cakupan hiragana+katakana dasar
+    kanji: float  # 0..1, cakupan joyo+jinmeiyo
 
     @property
     def label(self):
@@ -75,11 +77,19 @@ def system_font_dirs():
         if local:
             dirs.append(Path(local) / "Microsoft" / "Windows" / "Fonts")
     elif sys.platform == "darwin":
-        dirs += [Path("/System/Library/Fonts"), Path("/System/Library/Fonts/Supplemental"),
-                 Path("/Library/Fonts"), home / "Library" / "Fonts"]
+        dirs += [
+            Path("/System/Library/Fonts"),
+            Path("/System/Library/Fonts/Supplemental"),
+            Path("/Library/Fonts"),
+            home / "Library" / "Fonts",
+        ]
     else:
-        dirs += [Path("/usr/share/fonts"), Path("/usr/local/share/fonts"),
-                 home / ".fonts", home / ".local" / "share" / "fonts"]
+        dirs += [
+            Path("/usr/share/fonts"),
+            Path("/usr/local/share/fonts"),
+            home / ".fonts",
+            home / ".local" / "share" / "fonts",
+        ]
     dirs.append(PROJECT_FONT_DIR)
     return dirs
 

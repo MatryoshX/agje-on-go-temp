@@ -1,0 +1,3 @@
+# Alat pengembangan (tidak dibutuhkan untuk memakai program). Versi dikunci agar hasil
+# lint dan format sama di komputer dan di CI.
+ruff==0.17.7

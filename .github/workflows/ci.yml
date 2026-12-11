@@ -1,0 +1,41 @@
+name: CI
+
+# Menjalankan pemeriksaan yang sama dengan `python scripts/check.py` di komputer bersih milik
+# GitHub, tiap push ke main dan tiap pull request. Tidak menggantikan uji manual GUI di
+# komputer sendiri (font sistem, jendela asli).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint dan tes (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      # Tes render butuh minimal satu font Jepang; tanpa ini tes tersebut dilewati.
+      - name: Pasang font Jepang
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
+      - name: Pasang dependensi
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Pemeriksaan (format, lint, tes, versi)
+        run: python scripts/check.py

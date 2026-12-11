@@ -1,4 +1,5 @@
 """Uji asap: python -m unittest discover -s tests -v"""
+
 import os
 import sys
 import unittest
@@ -6,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from agje import core, fonts
-from agje.charsets import HIRAGANA, KATAKANA, JOYO, JINMEI
+from agje.charsets import HIRAGANA, JINMEI, JOYO, KATAKANA
 from agje.cli import build_parser, options_from_args, to_cli
 from agje.themes import PRESETS, Theme, random_theme
 
@@ -46,6 +47,7 @@ class OptionsTests(unittest.TestCase):
         o.theme = PRESETS["Neon"].copy()
         o.theme.accent = (1, 2, 3)
         import shlex
+
         argv = shlex.split(to_cli(o))[2:]
         args = build_parser().parse_args(argv)
         o2 = options_from_args(args, args.cmd)

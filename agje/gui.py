@@ -1,4 +1,5 @@
 """Antarmuka grafis sederhana (Tkinter). Jalankan: python gui.py"""
+
 import os
 import queue
 import random
@@ -13,7 +14,7 @@ from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .cli import load_preset, save_preset, to_cli
 from .core import Cancelled, Options, render
-from .themes import COLOR_FIELDS, PRESETS, DEFAULT_THEME, get_theme, hex_to_rgb, random_theme, rgb_to_hex
+from .themes import COLOR_FIELDS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 PREVIEW = 460
 THUMB = 118
@@ -143,10 +144,33 @@ class App(tk.Tk):
         V.auto = tk.BooleanVar(value=False)
         V.variant_kind = tk.StringVar(value="Susunan (seed acak)")
         V.font_search = tk.StringVar(value="")
-        self._auto_vars = [V.mode, V.seed, V.circle, V.min_size, V.ornaments, V.density, V.orb_count,
-                           V.bg_chars, V.arms, V.twist, V.gap, V.outer_radius, V.upright, V.core_char,
-                           V.use_hira, V.use_kata, V.use_kanji, V.kanji_set, V.w_hira, V.w_kata,
-                           V.w_kanji, V.extra, V.hue, V.sat, V.bright]
+        self._auto_vars = [
+            V.mode,
+            V.seed,
+            V.circle,
+            V.min_size,
+            V.ornaments,
+            V.density,
+            V.orb_count,
+            V.bg_chars,
+            V.arms,
+            V.twist,
+            V.gap,
+            V.outer_radius,
+            V.upright,
+            V.core_char,
+            V.use_hira,
+            V.use_kata,
+            V.use_kanji,
+            V.kanji_set,
+            V.w_hira,
+            V.w_kata,
+            V.w_kanji,
+            V.extra,
+            V.hue,
+            V.sat,
+            V.bright,
+        ]
         for v in self._auto_vars:
             v.trace_add("write", lambda *_: self._changed())
 
@@ -182,10 +206,10 @@ class App(tk.Tk):
         row = ttk.Frame(f)
         row.pack(fill="x")
         ttk.Label(row, text="Desain:").pack(side="left")
-        ttk.Radiobutton(row, text="Mata", variable=self.mode, value="eye",
-                        command=self._on_mode).pack(side="left", padx=8)
-        ttk.Radiobutton(row, text="Vortex", variable=self.mode, value="vortex",
-                        command=self._on_mode).pack(side="left")
+        ttk.Radiobutton(row, text="Mata", variable=self.mode, value="eye", command=self._on_mode).pack(
+            side="left", padx=8
+        )
+        ttk.Radiobutton(row, text="Vortex", variable=self.mode, value="vortex", command=self._on_mode).pack(side="left")
 
         row = ttk.Frame(f)
         row.pack(fill="x", pady=(10, 0))
@@ -201,22 +225,24 @@ class App(tk.Tk):
         r = ttk.Frame(self.eye_box)
         r.pack(fill="x")
         ttk.Label(r, text="Ornamen luar:").pack(side="left")
-        ttk.Combobox(r, textvariable=self.ornaments, values=["none", "rings", "full"], width=8,
-                     state="readonly").pack(side="left", padx=6)
+        ttk.Combobox(r, textvariable=self.ornaments, values=["none", "rings", "full"], width=8, state="readonly").pack(
+            side="left", padx=6
+        )
         Slider(self.eye_box, "Kepadatan", self.density, 100000, 800000, 50000, "{:,.0f}").pack(fill="x", pady=2)
         Slider(self.eye_box, "Jumlah orb", self.orb_count, 0, 40).pack(fill="x", pady=2)
-        ttk.Checkbutton(self.eye_box, text="Isi latar dengan karakter redup",
-                        variable=self.bg_chars).pack(anchor="w")
-        ttk.Label(self.eye_box, text="none = polos, rings = cincin + orb, full = + sinar",
-                  foreground="gray").pack(anchor="w")
+        ttk.Checkbutton(self.eye_box, text="Isi latar dengan karakter redup", variable=self.bg_chars).pack(anchor="w")
+        ttk.Label(self.eye_box, text="none = polos, rings = cincin + orb, full = + sinar", foreground="gray").pack(
+            anchor="w"
+        )
 
         self.vortex_box = ttk.LabelFrame(f, text="Opsi vortex", padding=8)
         Slider(self.vortex_box, "Jumlah lengan", self.arms, 3, 24).pack(fill="x", pady=2)
         Slider(self.vortex_box, "Putaran (twist)", self.twist, 0.08, 0.40, 0.01, "{:.2f}").pack(fill="x", pady=2)
         Slider(self.vortex_box, "Jarak antar lengan", self.gap, 0.8, 2.0, 0.05, "{:.2f}").pack(fill="x", pady=2)
         Slider(self.vortex_box, "Radius luar", self.outer_radius, 400, 760, 10).pack(fill="x", pady=2)
-        ttk.Checkbutton(self.vortex_box, text="Karakter tegak (tidak mengikuti spiral)",
-                        variable=self.upright).pack(anchor="w")
+        ttk.Checkbutton(self.vortex_box, text="Karakter tegak (tidak mengikuti spiral)", variable=self.upright).pack(
+            anchor="w"
+        )
         r = ttk.Frame(self.vortex_box)
         r.pack(fill="x", pady=(4, 0))
         ttk.Label(r, text="Karakter pusat:").pack(side="left")
@@ -258,8 +284,9 @@ class App(tk.Tk):
         r = ttk.Frame(f)
         r.pack(fill="x")
         ttk.Checkbutton(r, text="Kanji:", variable=self.use_kanji).pack(side="left")
-        ttk.Combobox(r, textvariable=self.kanji_set, values=list(KANJI_SETS), width=12,
-                     state="readonly").pack(side="left", padx=6)
+        ttk.Combobox(r, textvariable=self.kanji_set, values=list(KANJI_SETS), width=12, state="readonly").pack(
+            side="left", padx=6
+        )
         Slider(f, "Proporsi hiragana", self.w_hira, 0, 5, 0.5, "{:.1f}").pack(fill="x")
         Slider(f, "Proporsi katakana", self.w_kata, 0, 5, 0.5, "{:.1f}").pack(fill="x")
         Slider(f, "Proporsi kanji", self.w_kanji, 0, 5, 0.5, "{:.1f}").pack(fill="x")
@@ -267,8 +294,7 @@ class App(tk.Tk):
         r.pack(fill="x", pady=(4, 0))
         ttk.Label(r, text="Karakter tambahan:").pack(side="left")
         ttk.Entry(r, textvariable=self.extra).pack(side="left", fill="x", expand=True, padx=6)
-        ttk.Label(f, text="Karakter yang tidak ada di font otomatis dilewati.",
-                  foreground="gray").pack(anchor="w")
+        ttk.Label(f, text="Karakter yang tidak ada di font otomatis dilewati.", foreground="gray").pack(anchor="w")
 
     def _build_color(self):
         f = self.tab_color
@@ -336,8 +362,13 @@ class App(tk.Tk):
         gal.grid(row=4, column=0, sticky="ew", pady=(8, 0))
         top = ttk.Frame(gal)
         top.pack(fill="x")
-        ttk.Combobox(top, textvariable=self.variant_kind, state="readonly", width=22,
-                     values=["Susunan (seed acak)", "Warna (tema acak)"]).pack(side="left")
+        ttk.Combobox(
+            top,
+            textvariable=self.variant_kind,
+            state="readonly",
+            width=22,
+            values=["Susunan (seed acak)", "Warna (tema acak)"],
+        ).pack(side="left")
         self.btn_var = ttk.Button(top, text=f"Buat {N_VARIANTS} variasi", command=self.generate_variants)
         self.btn_var.pack(side="left", padx=6)
         strip = ttk.Frame(gal)
@@ -387,8 +418,7 @@ class App(tk.Tk):
         self.font_info.config(text="Memindai font...")
 
         def work():
-            infos = fontlib.scan_fonts(use_cache=use_cache,
-                                       progress=lambda f, n: self.q.put(("fontprog", f, n)))
+            infos = fontlib.scan_fonts(use_cache=use_cache, progress=lambda f, n: self.q.put(("fontprog", f, n)))
             self.q.put(("fonts", infos))
 
         threading.Thread(target=work, daemon=True).start()
@@ -429,7 +459,6 @@ class App(tk.Tk):
         try:
             if self.font_path:
                 path, idx = self.font_path, self.font_index
-                cs = fontlib.font_charset(path, idx)
                 fi = next((f for f in self.fonts if f.path == path and f.index == idx), None)
                 info = os.path.basename(path)
                 if fi:
@@ -439,8 +468,9 @@ class App(tk.Tk):
                 path, idx = fontlib.default_font()
                 self.font_info.config(text="Otomatis: " + os.path.basename(path))
             im = Image.new("RGB", (370, 56), "#15151c")
-            ImageDraw.Draw(im).text((185, 28), SAMPLE_TEXT, font=fontlib.load_pil_font(path, idx, 30),
-                                    fill="#f0f0f5", anchor="mm")
+            ImageDraw.Draw(im).text(
+                (185, 28), SAMPLE_TEXT, font=fontlib.load_pil_font(path, idx, 30), fill="#f0f0f5", anchor="mm"
+            )
             self._sample_photo = ImageTk.PhotoImage(im)
             self.font_sample.config(image=self._sample_photo, height=56)
         except Exception as e:  # font rusak / tidak ada
@@ -624,8 +654,13 @@ class App(tk.Tk):
                             o.theme = random_theme(random.randint(1, 99999))
                         else:
                             o.seed = random.randint(1, 99999)
-                    img = render(o, progress=lambda f, m, i=i: self._progress_cb(
-                        (i + f) / N_VARIANTS, f"Variasi {i + 1}/{N_VARIANTS}: {m}"), cancel=self.cancel)
+                    img = render(
+                        o,
+                        progress=lambda f, m, i=i: self._progress_cb(
+                            (i + f) / N_VARIANTS, f"Variasi {i + 1}/{N_VARIANTS}: {m}"
+                        ),
+                        cancel=self.cancel,
+                    )
                     self.q.put(("variant", i, img, o))
                 self.q.put(("variants_done",))
             except Cancelled:
@@ -692,7 +727,9 @@ class App(tk.Tk):
                     self.fonts = msg[1]
                     self._filter_fonts()
                     self._update_font_sample()
-                    self.font_info.config(text=self.font_info.cget("text") + f"  |  {len(self.fonts)} font Jepang ditemukan")
+                    self.font_info.config(
+                        text=self.font_info.cget("text") + f"  |  {len(self.fonts)} font Jepang ditemukan"
+                    )
         except queue.Empty:
             pass
         self.after(60, self._poll)
@@ -710,8 +747,11 @@ class App(tk.Tk):
         if self.image is None:
             messagebox.showinfo("Belum ada gambar", "Buat preview dulu.")
             return
-        p = filedialog.asksaveasfilename(defaultextension=".png", filetypes=[("PNG", "*.png")],
-                                         initialfile=f"{self.mode.get()}_{self.seed.get()}.png")
+        p = filedialog.asksaveasfilename(
+            defaultextension=".png",
+            filetypes=[("PNG", "*.png")],
+            initialfile=f"{self.mode.get()}_{self.seed.get()}.png",
+        )
         if p:
             self.image.save(p, optimize=True)
             self._set_status(f"Tersimpan: {p}")
@@ -723,8 +763,9 @@ class App(tk.Tk):
         self._set_status("Perintah CLI disalin ke clipboard.")
 
     def save_preset(self):
-        p = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("Preset JSON", "*.json")],
-                                         initialfile="preset.json")
+        p = filedialog.asksaveasfilename(
+            defaultextension=".json", filetypes=[("Preset JSON", "*.json")], initialfile="preset.json"
+        )
         if p:
             save_preset(p, self.collect())
             self._set_status(f"Preset tersimpan: {p}")

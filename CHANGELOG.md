@@ -1,0 +1,29 @@
+# Catatan perubahan
+
+Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
+(bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
+
+## 0.2.1 (2026-12-11)
+
+- Guideline proyek diterapkan: `docs/GUIDELINES.md`, `docs/ROADMAP.md`, `CHANGELOG.md`.
+- `scripts/check.py`: satu perintah untuk format, lint, tes, versi, kebersihan git, dan uji render.
+- CI di GitHub Actions (`.github/workflows/ci.yml`): menjalankan `scripts/check.py` di Python 3.9 dan 3.12.
+- `ruff` (format dan lint) dikonfigurasi di `pyproject.toml`; versinya dikunci di `requirements-dev.txt`.
+  Kode dirapikan: impor diurutkan, 3 impor/variabel tak terpakai dihapus, 9 berkas diformat ulang. Perilaku tidak berubah.
+- `docs/DATA.md` (asal data kanji dan cara membuat ulang) dan `scripts/regenerate_kanji.py`.
+- `.gitattributes` ditambahkan.
+
+## 0.2.0 (tanggal diisi saat commit)
+
+- Antarmuka grafis (`python gui.py`): preview, galeri 6 variasi, simpan PNG, simpan/muat preset.
+- Pemilih font: semua font Jepang di sistem dipindai otomatis, dengan persentase cakupan kanji.
+- Tab Warna: 15 preset, warna bisa diubah satu per satu, geser hue/saturasi/kecerahan, tema acak.
+- Kode dipecah menjadi paket `agje/` (core, themes, fonts, charsets, cli, gui); CLI tetap `nirmana.py`.
+- Kanji: joyo (2136) dan jinmeiyo (862); karakter yang tidak ada di font otomatis dilewati.
+- Tes asap di `tests/`.
+
+## 0.1.0 (2026-12-09)
+
+- Skrip awal `nirmana.py`: mode `eye` (mata) dan `vortex` (pusaran), PNG 1024x1024.
+- Hiragana dan katakana dasar (46), kanji kokuji; warna aksen merah `#BC002D`.
+- Paket GitHub pertama: README, LICENSE, NOTICE, panduan GitHub, contoh gambar.

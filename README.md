@@ -6,6 +6,8 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ![GUI](docs/gui.png)
 
+**Versi 0.2.1** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
+
 | Mata | Mata (bulat) | Mata (washi) |
 |---|---|---|
 | ![](examples/eye-hinomaru.png) | ![](examples/eye-sakura-circle.png) | ![](examples/eye-washi.png) |
@@ -122,13 +124,32 @@ Khusus `vortex`: `--arms`, `--twist`, `--gap`, `--outer-radius`, `--upright`, `-
 │   ├── charsets.py     # hiragana, katakana, kanji
 │   ├── cli.py          # perintah CLI
 │   └── gui.py          # antarmuka Tkinter
+├── scripts/
+│   ├── check.py        # satu perintah: format, lint, tes, versi, render
+│   └── regenerate_kanji.py   # membuat ulang daftar kanji dari KANJIDIC2
+├── tests/              # uji asap
 ├── fonts/              # font pribadi (tidak di-commit)
 ├── examples/           # gambar contoh
-├── tests/              # uji asap
-└── docs/               # panduan GitHub, screenshot
+├── docs/               # ROADMAP, GUIDELINES, DATA, panduan GitHub, screenshot
+├── .github/workflows/ci.yml   # CI (GitHub Actions)
+├── pyproject.toml      # konfigurasi ruff
+├── requirements.txt, requirements-dev.txt
+└── CHANGELOG.md, NOTICE.md, LICENSE
 ```
 
-Uji cepat: `python -m unittest discover -s tests -v`
+## Pengembangan
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+python scripts/check.py          # format, lint, tes, versi, render; semua harus [OK]
+python scripts/check.py --fast   # tanpa uji render
+ruff format .                    # rapikan format
+```
+
+Aturan kerja (checkpoint, format commit, tag, laporan "diuji / belum diuji") ada di
+[docs/GUIDELINES.md](docs/GUIDELINES.md); keputusan khusus proyek ada di [docs/ROADMAP.md](docs/ROADMAP.md).
+Asal data kanji dan catatan font: [docs/DATA.md](docs/DATA.md). Panduan upload dan sinkronisasi GitHub:
+[docs/GITHUB_GUIDE.md](docs/GITHUB_GUIDE.md).
 
 ## Troubleshooting
 

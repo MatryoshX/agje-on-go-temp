@@ -1,7 +1,6 @@
 # Panduan GitHub: upload dan sinkronisasi
 
-Ganti `USERNAME` dengan username GitHub-mu. Nama repo yang dipakai di sini:
-`avatar-generator-japan`.
+Panduan ini memakai repo `MatryoshX/agje-on-go-temp`. Untuk proyek lain, ganti nama pengguna dan nama repo.
 
 ## 0. Persiapan (sekali saja)
 
@@ -23,13 +22,13 @@ Ganti `USERNAME` dengan username GitHub-mu. Nama repo yang dipakai di sini:
      Personal access tokens, lalu pakai sebagai password saat diminta.
    - **SSH:** `ssh-keygen -t ed25519 -C "email"`, tambahkan isi
      `~/.ssh/id_ed25519.pub` di Settings > SSH and GPG keys, lalu pakai URL
-     `git@github.com:USERNAME/avatar-generator-japan.git`.
+     `git@github.com:MatryoshX/agje-on-go-temp.git`.
 
 ## 1. Upload pertama kali
 
 ### 1a. Buat repo kosong di GitHub
 
-New repository, nama `avatar-generator-japan`. **Jangan** centang "Add a
+New repository, nama `agje-on-go-temp`. **Jangan** centang "Add a
 README", ".gitignore", atau "license", karena semuanya sudah ada di paket ini
 dan akan menimbulkan konflik riwayat.
 
@@ -38,29 +37,28 @@ dan akan menimbulkan konflik riwayat.
 Ekstrak paket ZIP, lalu di terminal:
 
 ```bash
-cd avatar-generator-japan
+cd agje-on-go-temp
 
 git init -b main
 git add .
 git status                      # cek isi yang akan di-commit
 git commit -m "Initial commit: avatar generator nirmana (eye dan vortex)"
 
-git remote add origin https://github.com/USERNAME/avatar-generator-japan.git
+git remote add origin https://github.com/MatryoshX/agje-on-go-temp.git
 git push -u origin main
 ```
 
 Cara singkat dengan GitHub CLI (membuat repo sekaligus push):
 
 ```bash
-cd avatar-generator-japan
+cd agje-on-go-temp
 git init -b main
 git add .
 git commit -m "Initial commit"
-gh repo create avatar-generator-japan --public --source=. --remote=origin --push
+gh repo create agje-on-go-temp --public --source=. --remote=origin --push
 ```
 
-Sebelum push, ganti `<GANTI-DENGAN-NAMAMU>` di file `LICENSE` dan `USERNAME`
-di `README.md`.
+Sebelum push, pastikan nama di berkas `LICENSE` sudah benar.
 
 ## 2. Sinkronisasi sehari-hari
 
@@ -96,8 +94,8 @@ git log --oneline HEAD..origin/main   # commit di GitHub yang belum di-pull
 ### Perangkat lain (laptop kedua, komputer baru)
 
 ```bash
-git clone https://github.com/USERNAME/avatar-generator-japan.git
-cd avatar-generator-japan
+git clone https://github.com/MatryoshX/agje-on-go-temp.git
+cd agje-on-go-temp
 pip install -r requirements.txt
 ```
 
@@ -191,3 +189,48 @@ git branch -d fitur-vortex-baru
   repository* (atau *Clone repository*), lalu tombol **Commit**, **Push origin**,
   dan **Fetch/Pull origin** setara dengan perintah di atas.
 - Jangan pernah commit token, password, atau file `.env`.
+
+## 6. Tag dan rilis
+
+Tag menandai commit tertentu sebagai versi (mis. `v0.2.0`). Pakai **tag beranotasi** (`-a`), karena
+`git push --follow-tags` hanya membawa tag jenis ini.
+
+```bash
+git log --oneline                                   # cari hash commit tiap versi
+git tag -a v0.1.0 <hash commit awal> -m "v0.1.0: skrip awal (eye dan vortex)"
+git tag -a v0.2.0 <hash commit CP2>  -m "v0.2.0: GUI, pemilih font, tab warna"
+git tag -a v0.2.1 -m "v0.2.1: guideline diterapkan"  # tanpa hash = commit saat ini (HEAD)
+git push origin v0.1.0 v0.2.0 v0.2.1                 # atau: git push --tags (semua tag)
+```
+
+Perbedaan dua jenis tag (sudah diuji):
+
+| | Ringan (`git tag v1`) | Beranotasi (`git tag -a v1 -m "..."`) |
+|---|---|---|
+| `git push` biasa | tidak ikut | tidak ikut |
+| `git push --follow-tags` | **tidak ikut** | **ikut** |
+| `git push origin v1` atau `git push --tags` | ikut | ikut |
+
+Supaya `git push` biasa ikut membawa tag beranotasi, atur sekali:
+`git config --global push.followTags true`.
+
+Melihat tag: `git tag -n` (daftar dengan pesan), `git show v0.2.0` (isi tag dan commit-nya).
+Tag salah dan baru dibuat: `git tag -d v0.2.0`, lalu bila sudah di-push `git push origin :refs/tags/v0.2.0`.
+
+## 7. CI (GitHub Actions)
+
+Setiap push ke `main` dan setiap pull request menjalankan `python scripts/check.py` di komputer bersih
+milik GitHub (file `.github/workflows/ci.yml`).
+
+- Hasilnya terlihat di tab **Actions** repo, dan sebagai tanda centang hijau atau silang merah di samping commit.
+- Bila merah: buka run-nya, klik langkah yang gagal, salin log-nya ke chat, atau jalankan
+  `python scripts/check.py` di komputermu untuk mereproduksi.
+- CI tidak menggantikan uji manual GUI di komputermu (font sistem dan jendela asli).
+
+## 8. Email di commit (opsional)
+
+Bila repo publik dan tidak ingin email asli tertulis permanen di riwayat commit: GitHub, *Settings >
+Emails*, aktifkan *Keep my email addresses private*, lalu pakai alamat `ID+MatryoshX@users.noreply.github.com`
+yang ditampilkan di sana: `git config --global user.email "<alamat itu>"`. Commit lama tidak berubah
+(riwayat yang sudah di-push tidak ditulis ulang).
+

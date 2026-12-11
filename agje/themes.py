@@ -1,7 +1,8 @@
 """Tema warna: preset, penyesuaian global (hue/saturasi/kecerahan), tema acak."""
+
 import colorsys
 import random
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 
 Color = tuple  # (r, g, b), 0-255
 
@@ -14,11 +15,12 @@ def hex_to_rgb(h):
         h = "".join(c * 2 for c in h)
     if len(h) != 6:
         raise ValueError(f"Warna hex tidak valid: {h!r}")
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
 
 
 def rgb_to_hex(c):
-    return "#%02X%02X%02X" % tuple(int(max(0, min(255, round(v)))) for v in c)
+    r, g, b = (int(max(0, min(255, round(v)))) for v in c)
+    return f"#{r:02X}{g:02X}{b:02X}"
 
 
 def lerp(a, b, t):
@@ -113,8 +115,13 @@ class Theme:
 def make(name, bg, sclera, iris_outer, iris_inner, accent, arms, **over):
     """Buat tema; warna lain diturunkan otomatis dari bg dan sclera."""
     t = Theme(
-        name=name, bg=bg, sclera=sclera, iris_outer=iris_outer, iris_inner=iris_inner,
-        accent=accent, arms=list(arms),
+        name=name,
+        bg=bg,
+        sclera=sclera,
+        iris_outer=iris_outer,
+        iris_inner=iris_inner,
+        accent=accent,
+        arms=list(arms),
         pupil=_clamp(lerp(bg, sclera, 0.17)),
         highlight=(255, 255, 255),
         outline=_clamp(lerp(bg, sclera, 0.94)),
@@ -147,27 +154,114 @@ _add(make("Amber", _BG, _S, (150, 60, 15), (255, 220, 110), RED, [_W, RED, (255,
 _add(make("Green", _BG, _S, (20, 120, 65), (190, 255, 140), RED, [_W, RED, (190, 255, 140)]))
 _add(make("Violet", _BG, _S, (90, 45, 175), (235, 170, 255), RED, [_W, RED, (235, 170, 255)]))
 _add(make("Red", _BG, _S, (150, 20, 35), (255, 150, 110), RED, [_W, RED, (255, 150, 110)]))
-_add(make("Sakura", (20, 10, 16), (255, 240, 245), (200, 70, 120), (255, 190, 215), (255, 140, 180),
-          [(255, 232, 240), (255, 150, 190), (205, 85, 135)]))
-_add(make("Ukiyo-e", (14, 22, 40), (240, 232, 210), (20, 50, 110), (90, 150, 200), RED,
-          [(240, 232, 210), RED, (90, 150, 200), (222, 172, 62)]))
-_add(make("Matcha", (10, 16, 10), (236, 244, 224), (40, 90, 40), (170, 215, 110), (205, 170, 60),
-          [(236, 244, 224), (140, 190, 90), (205, 170, 60)]))
-_add(make("Sumi (monokrom)", (10, 10, 10), (235, 235, 235), (70, 70, 70), (200, 200, 200), (255, 255, 255),
-          [(240, 240, 240), (150, 150, 150), (90, 90, 90)], core_glow=(255, 255, 255)))
-_add(make("Washi (kertas)", (236, 228, 212), (38, 34, 34), (120, 0, 30), RED, RED,
-          [(38, 34, 34), RED, (90, 80, 76)],
-          pupil=(20, 20, 22), highlight=(250, 244, 232), outline=(40, 36, 34),
-          ring=(70, 64, 60), ray=(160, 150, 138), orb_alt=(60, 54, 52),
-          bg_chars=(214, 204, 186), core_char=(250, 244, 232)))
-_add(make("Neon", (5, 5, 15), (235, 245, 255), (170, 0, 200), (0, 240, 255), (255, 0, 140),
-          [(0, 240, 255), (255, 0, 140), (255, 230, 0)]))
-_add(make("Emas", (10, 8, 6), (245, 235, 205), (120, 80, 10), (255, 215, 100), (212, 175, 55),
-          [(245, 235, 205), (212, 175, 55), (160, 110, 30)]))
-_add(make("Fuji", (8, 14, 28), (240, 246, 255), (30, 70, 150), (160, 205, 255), (255, 255, 255),
-          [(240, 246, 255), (120, 170, 235), RED]))
-_add(make("Senja", (18, 8, 20), (255, 238, 224), (110, 30, 120), (255, 160, 70), (255, 110, 60),
-          [(255, 238, 224), (255, 140, 60), (190, 70, 140)]))
+_add(
+    make(
+        "Sakura",
+        (20, 10, 16),
+        (255, 240, 245),
+        (200, 70, 120),
+        (255, 190, 215),
+        (255, 140, 180),
+        [(255, 232, 240), (255, 150, 190), (205, 85, 135)],
+    )
+)
+_add(
+    make(
+        "Ukiyo-e",
+        (14, 22, 40),
+        (240, 232, 210),
+        (20, 50, 110),
+        (90, 150, 200),
+        RED,
+        [(240, 232, 210), RED, (90, 150, 200), (222, 172, 62)],
+    )
+)
+_add(
+    make(
+        "Matcha",
+        (10, 16, 10),
+        (236, 244, 224),
+        (40, 90, 40),
+        (170, 215, 110),
+        (205, 170, 60),
+        [(236, 244, 224), (140, 190, 90), (205, 170, 60)],
+    )
+)
+_add(
+    make(
+        "Sumi (monokrom)",
+        (10, 10, 10),
+        (235, 235, 235),
+        (70, 70, 70),
+        (200, 200, 200),
+        (255, 255, 255),
+        [(240, 240, 240), (150, 150, 150), (90, 90, 90)],
+        core_glow=(255, 255, 255),
+    )
+)
+_add(
+    make(
+        "Washi (kertas)",
+        (236, 228, 212),
+        (38, 34, 34),
+        (120, 0, 30),
+        RED,
+        RED,
+        [(38, 34, 34), RED, (90, 80, 76)],
+        pupil=(20, 20, 22),
+        highlight=(250, 244, 232),
+        outline=(40, 36, 34),
+        ring=(70, 64, 60),
+        ray=(160, 150, 138),
+        orb_alt=(60, 54, 52),
+        bg_chars=(214, 204, 186),
+        core_char=(250, 244, 232),
+    )
+)
+_add(
+    make(
+        "Neon",
+        (5, 5, 15),
+        (235, 245, 255),
+        (170, 0, 200),
+        (0, 240, 255),
+        (255, 0, 140),
+        [(0, 240, 255), (255, 0, 140), (255, 230, 0)],
+    )
+)
+_add(
+    make(
+        "Emas",
+        (10, 8, 6),
+        (245, 235, 205),
+        (120, 80, 10),
+        (255, 215, 100),
+        (212, 175, 55),
+        [(245, 235, 205), (212, 175, 55), (160, 110, 30)],
+    )
+)
+_add(
+    make(
+        "Fuji",
+        (8, 14, 28),
+        (240, 246, 255),
+        (30, 70, 150),
+        (160, 205, 255),
+        (255, 255, 255),
+        [(240, 246, 255), (120, 170, 235), RED],
+    )
+)
+_add(
+    make(
+        "Senja",
+        (18, 8, 20),
+        (255, 238, 224),
+        (110, 30, 120),
+        (255, 160, 70),
+        (255, 110, 60),
+        [(255, 238, 224), (255, 140, 60), (190, 70, 140)],
+    )
+)
 
 DEFAULT_THEME = "Hinomaru"
 
@@ -196,9 +290,16 @@ def random_theme(seed=None, light=None):
     arms = [sclera, accent, ii] if scheme != "triad" else [sclera, accent, third, ii]
     extra = {}
     if light:
-        extra = dict(pupil=hsv(h0, 0.5, 0.08), highlight=hsv(h0, 0.05, 0.96), outline=sclera,
-                     ring=hsv(h0, 0.3, 0.25), ray=hsv(h0, 0.15, 0.62), orb_alt=hsv(h0, 0.3, 0.22),
-                     bg_chars=hsv(h0, 0.1, 0.84), core_char=hsv(h0, 0.05, 0.96))
+        extra = dict(
+            pupil=hsv(h0, 0.5, 0.08),
+            highlight=hsv(h0, 0.05, 0.96),
+            outline=sclera,
+            ring=hsv(h0, 0.3, 0.25),
+            ray=hsv(h0, 0.15, 0.62),
+            orb_alt=hsv(h0, 0.3, 0.22),
+            bg_chars=hsv(h0, 0.1, 0.84),
+            core_char=hsv(h0, 0.05, 0.96),
+        )
     return make(f"Acak {seed if seed is not None else ''}".strip(), bg, sclera, io, ii, accent, arms, **extra)
 
 

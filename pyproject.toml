@@ -1,0 +1,13 @@
+# Konfigurasi alat pengembangan (bukan konfigurasi paket).
+# Perintah: ruff format --check . | ruff check . | python scripts/check.py
+
+[tool.ruff]
+target-version = "py39"
+line-length = 120
+extend-exclude = ["output"]
+
+[tool.ruff.lint]
+# E/W = gaya pycodestyle, F = kesalahan nyata (impor/variabel tak terpakai), I = urutan impor,
+# B = pola rawan bug, UP = sintaks usang. E501 (panjang baris) ditangani oleh formatter.
+select = ["E", "W", "F", "I", "B", "UP"]
+ignore = ["E501"]
