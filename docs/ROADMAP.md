@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.0 | 2026-12-11 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.1 | 2026-12-13 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -22,6 +22,7 @@ mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkint
 |---|---|
 | Bahasa dan versi | Python 3.10 atau lebih baru (sebelum CP3.1: 3.9) |
 | Pustaka | `pillow`, `numpy`, `fonttools`; Tkinter (bawaan Python) untuk GUI. Dependensi baru butuh alasan tertulis |
+| Dependensi opsional | `scikit-image` hanya sebagai ekstra opsional (`requirements-extra.txt`, mulai CP6) untuk pembanding penipisan goresan; program wajib tetap berjalan penuh tanpanya |
 | Alat pengembangan | `ruff` (format dan lint, versi dikunci di `requirements-dev.txt`), `unittest` untuk tes |
 | Perintah pemeriksaan | `python scripts/check.py` (hijau sebelum commit) |
 | OS | Lintas OS (Windows, macOS, Linux); GUI dan font diverifikasi pemilik di komputernya |
@@ -67,19 +68,31 @@ mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkint
 | CP2 | 0.2.0 | GUI, pemilih font Jepang, tab warna, preset, kanji joyo + jinmeiyo, kode dipecah jadi paket `agje/` | `python gui.py` membuka GUI, preview dan galeri variasi bekerja, tes lulus |
 | CP3 | 0.2.1 | Guideline diterapkan: ROADMAP, `check.py`, ruff, CI, CHANGELOG, `docs/DATA.md`, `.gitattributes` | `check.py` semua `[OK]`, GUI tetap berjalan, workflow CI hijau di GitHub |
 | CP3.1 | 0.2.2 | Perbaikan CI: hapus Python 3.9, matriks 3.10 dan 3.13, naikkan versi action | Workflow CI hijau di seluruh matriks dan lencana README `passing`; `check.py` semua `[OK]` |
+| CP4 | 0.3.0 | Zona aman: opsi agar semua elemen berada di dalam kanvas (mode persegi dan lingkaran, margin dapat diatur, bawaan 8%), garis panduan bulat di preview, perbaikan versi Python di `docs/GUIDELINES.md` (sekitar 200 baris) | Tidak ada piksel berisi di luar zona aman (diuji lewat tes untuk kedua mode dan kedua desain); `check.py` semua `[OK]`; preview menampilkan garis panduan |
+| CP5 | 0.4.0 | Bentuk baru `glyphfill`, mode **isi area**: huruf besar (hiragana, katakana, atau kanji; dipilih atau acak) sebagai cetakan, goresannya diisi huruf kecil yang bervariasi ukuran; aksen merah opsional (sekitar 350 baris) | Huruf besar terbaca jelas; pengisi tidak keluar dari bentuk huruf (diuji dengan tes); hasil sama untuk seed yang sama; tersedia di CLI dan GUI |
+| CP6 | 0.5.0 | Mode **mengikuti goresan** pada `glyphfill`: penipisan garis tengah dengan backend A (algoritma sendiri, tanpa dependensi baru) dan B (`scikit-image`, ekstra opsional), pilihan backend dan perbandingannya di GUI (sekitar 400 sampai 450 baris) | Tanpa scikit-image program berjalan penuh dengan A; dengan scikit-image B dapat dipilih; garis tengah terhubung dan berada di dalam huruf (tes sifat, bukan kesamaan piksel); CI punya jalur tanpa dan dengan ekstra; perbandingan A dan B (waktu, kesan hasil) dicatat |
+| CP7 | 0.6.0 | Ekspor: ukuran 1024, 512, 400 dan latar transparan tanpa potong bulat (sekitar 200 baris) | PNG keluar dengan ukuran yang dipilih; latar transparan terbukti lewat tes kanal alfa |
+| CP8 | 0.7.0 | Bentuk **hanko** (stempel merah bundar berisi kanji) dan **ensō** (lingkaran kuas dari huruf) (sekitar 300 baris) | Kedua bentuk tersedia di CLI dan GUI, deterministik per seed, patuh zona aman |
+| CP9 | 0.8.0 | Bentuk **tategaki** (kolom huruf vertikal) dan **nama dalam katakana** sebagai elemen utama (sekitar 250 baris) | Nama diubah ke katakana dengan aturan yang terdokumentasi; huruf tak tersedia di font dilewati; tersedia di CLI dan GUI |
+| CP10 | 0.9.0 | Galeri variasi diperluas: jumlah 6, 9, atau 12 dan lintas bentuk (sekitar 150 baris) | Galeri bekerja untuk semua bentuk; klik variasi memakai seed dan pengaturannya |
+
+Catatan CP4 sampai CP10: perkiraan ukuran dan versi bersifat usulan. Isi, urutan, dan pemecahan CP yang belum
+dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran dikunci di awal tiap CP.
 
 ## 7. Backlog (usulan, belum disetujui)
 
 - Pilihan bobot huruf untuk variable font (slider ketebalan).
-- Latar transparan (selain potong bulat).
-- Teks sendiri (nama atau kalimat) sebagai isi karakter.
+- Teks sendiri (nama atau kalimat) sebagai isi karakter (nama sebagai elemen utama sudah masuk CP9).
 - Mata dari foto: ukuran karakter mengikuti terang-gelap gambar yang diunggah.
-- Desain baru: mandala/seigaiha (pola gelombang), kanji besar yang diisi karakter kecil, vortex dengan gradasi memudar.
-- Ekspor ukuran lain (512, 2048 px, SVG) dan animasi vortex berputar (GIF/MP4).
+- Desain baru: mandala/seigaiha (pola gelombang), vortex dengan gradasi memudar.
+- Ekspor ukuran 2048 px dan SVG, serta animasi vortex berputar (GIF/MP4).
 - Tema warna dari gambar.
 - Paket aplikasi (`.exe`/`.app`) lewat PyInstaller, dibangun otomatis di CI saat tag rilis dibuat (CD).
 - Matriks CI Windows dan macOS (font sistem berbeda).
 - Penyeragaman bahasa kode ke Inggris (CP mekanis, lihat bagian 4).
+
+Sudah dipindah ke daftar CP (bagian 6): kanji besar yang diisi karakter kecil (CP5, CP6), latar transparan
+dan ekspor 512/400 (CP7).
 
 ## 8. Di luar cakupan
 
@@ -93,7 +106,14 @@ file font di repo.
 | CP1 | Selesai | v0.1.0 | 2026-12-09 |
 | CP2 | Selesai | v0.2.0 | 2026-12-11 |
 | CP3 | Selesai dengan temuan (A4 dan A6: CI merah di Python 3.9, diperbaiki di CP3.1) | v0.2.1 | 2026-12-11 |
-| CP3.1 | Dikirim, menunggu verifikasi pemilik | v0.2.2 | - |
+| CP3.1 | Selesai (B1 sampai B5 sesuai) | v0.2.2 | 2026-12-11 |
+| CP4 | Direncanakan | - | - |
+| CP5 | Direncanakan | - | - |
+| CP6 | Direncanakan | - | - |
+| CP7 | Direncanakan | - | - |
+| CP8 | Direncanakan | - | - |
+| CP9 | Direncanakan | - | - |
+| CP10 | Direncanakan | - | - |
 
 Tanggal "Selesai" = tanggal commit masuk ke GitHub.
 
@@ -131,10 +151,31 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   BELUM diuji: workflow CI di GitHub (termasuk `v7` kedua action), dan 3.10 sungguhan di komputer mana pun
   (hanya `ruff` target `py310`); itulah yang diverifikasi pemilik.
 
+- 2026-12-13, verifikasi CP3.1: B1 sampai B5 sesuai. Temuan: versi minimum Python di `docs/GUIDELINES.md`
+  masih menyebut 3.9 (di `PROJECT-GUIDELINES.md` milik pemilik sudah diubah); diperbaiki di CP4.
+- 2026-12-13, perencanaan (versi dokumen 1.1; tanpa perubahan kode): (1) Rencana CP4 sampai CP10 disusun dari
+  keinginan pemilik: variasi bentuk "huruf diisi huruf" dan opsi batas agar elemen tidak terpotong untuk foto
+  profil, ditambah saran asisten yang disetujui pemilik (ekspor multi-ukuran, hanko, ensō, tategaki, nama
+  dalam katakana). (2) Keputusan desain pemilik untuk `glyphfill`: elemen utama dan pengisi memakai ketiga
+  jenis huruf (hiragana, katakana, kanji); ukuran pengisi boleh bervariasi; aksen merah opsional, tidak
+  selalu ada; **kedua** cara pengisian disediakan sebagai pembanding (isi area, CP5; mengikuti goresan, CP6).
+  (3) Mode mengikuti goresan butuh garis tengah goresan, sedangkan font hanya memberi bentuk berisi. Dua
+  backend: A, algoritma penipisan sendiri (Zhang-Suen) memakai `numpy` yang sudah menjadi dependensi
+  sehingga tanpa dependensi baru; B, `scikit-image` sebagai dependensi **opsional** (ekstra). Alasan B opsional:
+  dependensinya besar dan hanya dipakai sebagai pembanding kualitas; program wajib berjalan tanpanya. Pemilik
+  menyetujui keduanya. CI akan punya jalur tanpa dan dengan ekstra, dan perbandingan A dan B diukur dengan angka.
+  (4) Daftar awal yang diusulkan di chat diperbaiki setelah membaca kode: galeri 6 variasi, seed dengan tombol
+  "Acak seed", potong bulat, dan penyaringan huruf yang tidak ada di font **sudah ada** sejak CP2, sehingga
+  CP "seed dan galeri" dan "cek cakupan font" yang semula diusulkan tidak dibuat; sisanya menjadi CP7 (ekspor)
+  dan CP10 (galeri diperluas). (5) CP4 dikerjakan di chat tersendiri (satu CP satu chat).
+  Tidak ada perubahan dependensi runtime, format preset, atau kode. BELUM diuji: tidak ada yang perlu diuji
+  (hanya dokumen).
+
 ## 11. Glosarium singkat
 
 - **CP (checkpoint):** satu tahap pekerjaan dengan paket, commit, dan kriteria "selesai bila" sendiri.
 - **Nirmana:** karya rupa dua dimensi yang disusun dari unsur dasar (titik, garis, bidang) dengan prinsip komposisi.
 - **Joyo, jinmeiyo, kokuji:** kanji untuk penggunaan umum (daftar resmi), kanji khusus untuk nama, dan kanji ciptaan Jepang.
 - **CI:** pemeriksaan otomatis di server (GitHub Actions) setiap kali ada push atau pull request.
+- **Penipisan (skeletonize):** proses menyusutkan bentuk huruf yang tebal menjadi garis tengah selebar satu piksel, sehingga arah goresan dapat diikuti.
 - **Lint dan format:** pemeriksaan gaya dan kesalahan umum kode, dan perapian tampilan kode secara otomatis.
