@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.1 | 2026-12-13 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.2 | 2026-12-14 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -26,7 +26,7 @@ mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkint
 | Alat pengembangan | `ruff` (format dan lint, versi dikunci di `requirements-dev.txt`), `unittest` untuk tes |
 | Perintah pemeriksaan | `python scripts/check.py` (hijau sebelum commit) |
 | OS | Lintas OS (Windows, macOS, Linux); GUI dan font diverifikasi pemilik di komputernya |
-| Keluaran | PNG 1024x1024; opsi potong bulat (PNG transparan) |
+| Keluaran | PNG 1024x1024; opsi potong bulat (PNG transparan); zona aman opsional (mulai CP4) |
 | Karakter | Hiragana 46 + katakana 46 (dasar), kanji joyo (2136) + jinmeiyo (862); kokuji sebagai pilihan |
 | Font | Tidak dikemas di repo; memakai font sistem, folder `fonts/` (tidak di-commit), atau folder tambahan |
 | Jaringan | Program tidak memakai jaringan saat berjalan. Hanya `scripts/regenerate_kanji.py` (pengembangan) mengunduh data |
@@ -68,7 +68,7 @@ mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkint
 | CP2 | 0.2.0 | GUI, pemilih font Jepang, tab warna, preset, kanji joyo + jinmeiyo, kode dipecah jadi paket `agje/` | `python gui.py` membuka GUI, preview dan galeri variasi bekerja, tes lulus |
 | CP3 | 0.2.1 | Guideline diterapkan: ROADMAP, `check.py`, ruff, CI, CHANGELOG, `docs/DATA.md`, `.gitattributes` | `check.py` semua `[OK]`, GUI tetap berjalan, workflow CI hijau di GitHub |
 | CP3.1 | 0.2.2 | Perbaikan CI: hapus Python 3.9, matriks 3.10 dan 3.13, naikkan versi action | Workflow CI hijau di seluruh matriks dan lencana README `passing`; `check.py` semua `[OK]` |
-| CP4 | 0.3.0 | Zona aman: opsi agar semua elemen berada di dalam kanvas (mode persegi dan lingkaran, margin dapat diatur, bawaan 8%), garis panduan bulat di preview, perbaikan versi Python di `docs/GUIDELINES.md` (sekitar 200 baris) | Tidak ada piksel berisi di luar zona aman (diuji lewat tes untuk kedua mode dan kedua desain); `check.py` semua `[OK]`; preview menampilkan garis panduan |
+| CP4 | 0.3.0 | Zona aman: opsi agar semua elemen berada di dalam kanvas (mode persegi dan lingkaran, margin dapat diatur, bawaan 8% persegi dan 6% bulat), garis panduan di preview, perbaikan versi Python di `docs/GUIDELINES.md` (sekitar 200 baris) | Tidak ada piksel berisi di luar zona aman (diuji lewat tes untuk kedua mode dan kedua desain); `check.py` semua `[OK]`; preview menampilkan garis panduan |
 | CP5 | 0.4.0 | Bentuk baru `glyphfill`, mode **isi area**: huruf besar (hiragana, katakana, atau kanji; dipilih atau acak) sebagai cetakan, goresannya diisi huruf kecil yang bervariasi ukuran; aksen merah opsional (sekitar 350 baris) | Huruf besar terbaca jelas; pengisi tidak keluar dari bentuk huruf (diuji dengan tes); hasil sama untuk seed yang sama; tersedia di CLI dan GUI |
 | CP6 | 0.5.0 | Mode **mengikuti goresan** pada `glyphfill`: penipisan garis tengah dengan backend A (algoritma sendiri, tanpa dependensi baru) dan B (`scikit-image`, ekstra opsional), pilihan backend dan perbandingannya di GUI (sekitar 400 sampai 450 baris) | Tanpa scikit-image program berjalan penuh dengan A; dengan scikit-image B dapat dipilih; garis tengah terhubung dan berada di dalam huruf (tes sifat, bukan kesamaan piksel); CI punya jalur tanpa dan dengan ekstra; perbandingan A dan B (waktu, kesan hasil) dicatat |
 | CP7 | 0.6.0 | Ekspor: ukuran 1024, 512, 400 dan latar transparan tanpa potong bulat (sekitar 200 baris) | PNG keluar dengan ukuran yang dipilih; latar transparan terbukti lewat tes kanal alfa |
@@ -107,7 +107,7 @@ file font di repo.
 | CP2 | Selesai | v0.2.0 | 2026-12-11 |
 | CP3 | Selesai dengan temuan (A4 dan A6: CI merah di Python 3.9, diperbaiki di CP3.1) | v0.2.1 | 2026-12-11 |
 | CP3.1 | Selesai (B1 sampai B5 sesuai) | v0.2.2 | 2026-12-11 |
-| CP4 | Direncanakan | - | - |
+| CP4 | Paket dikirim 2026-12-14, menunggu verifikasi pemilik | - | - |
 | CP5 | Direncanakan | - | - |
 | CP6 | Direncanakan | - | - |
 | CP7 | Direncanakan | - | - |
@@ -170,6 +170,41 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   dan CP10 (galeri diperluas). (5) CP4 dikerjakan di chat tersendiri (satu CP satu chat).
   Tidak ada perubahan dependensi runtime, format preset, atau kode. BELUM diuji: tidak ada yang perlu diuji
   (hanya dokumen).
+
+- 2026-12-14, CP4 (versi 0.3.0; cakupan CP tidak berubah, bawaan margin bulat diperjelas): (1) Keputusan pemilik:
+  margin bawaan 8% untuk zona persegi dan 6% untuk zona bulat, bisa diatur dari GUI dan CLI. Margin = persen dari
+  sisi kanvas pada tiap tepi, jadi zona persegi berukuran 1024 x 0,84 = 860 px dan zona bulat berdiameter
+  1024 x 0,88 = 901 px (jari-jari `S * (0,5 - margin)` untuk keduanya). (2) Cara kerja: tiap renderer mencatat
+  jangkauan terjauh karakternya dari pusat (`Extent`: sumbu untuk persegi, jarak untuk bulat); setelah render,
+  gambar dikecilkan sekitar pusat dengan LANCZOS sampai jangkauan itu muat di zona, dan **tidak pernah
+  diperbesar**. Dipilih daripada menggeser semua konstanta desain (ratusan angka di `build_eye_maps`) supaya
+  perubahan kecil dan tidak mengubah desain bila zona aman mati. Harga: karakter ikut mengecil; skala diukur
+  0,852 (mata, persegi), 0,888 (mata, bulat), 0,845 (vortex, persegi), 0,886 (vortex, bulat) pada pengaturan
+  bawaan. (3) Dua penyesuaian agar isi benar-benar tidak terpotong dan tidak mengecil berlebihan: vortex membuang
+  huruf yang lingkaran pembatasnya (0,75 x ukuran) menyentuh tepi kanvas, dan karakter latar mata (`--bg-chars`)
+  dibatasi ke radius 500 (tepi luar cincin) saat zona aman aktif; tanpanya latar penuh membuat isi mengecil
+  menjadi persegi kecil (sekitar 0,62). (4) Cadangan 3 px (jangkauan kernel LANCZOS) dan kotak huruf eye
+  dilebihkan 10% plus 1 px agar tepi huruf dan sisa resampling tetap di dalam zona. (5) Preset: bidang
+  `safe_zone` dan `safe_margin` ditambahkan dengan nilai bawaan (mati, None); versi preset tetap 1. Preset lama
+  terbaca (zona aman mati). Konsekuensi yang diterima: program versi lama yang membuka preset baru mengabaikan
+  bidang itu (zona aman hilang diam-diam). (6) GUI: kotak Zona aman (Mati/Persegi/Bulat, slider margin 0 sampai
+  20%), ganti bentuk mengembalikan margin ke bawaan bentuk itu; garis panduan biru (batas potong bulat) dan kuning
+  (zona aman) digambar hanya pada salinan tampilan dari opsi yang dipakai saat render, jadi `self.image` dan PNG
+  tersimpan tidak berubah (diuji). (7) `docs/GUIDELINES.md` disamakan dengan salinan pemilik (matriks CI 3.10 dan
+  3.12 di bagian 14 dan Lampiran E; temuan verifikasi CP3.1). Catatan: CI repo ini memakai 3.10 dan 3.13
+  (bagian 3), sedangkan contoh di GUIDELINES menyebut 3.12; itu contoh, bukan keputusan proyek.
+  Tidak ada perubahan dependensi atau profil build.
+  Ukuran: sekitar 150 baris kode efektif di `agje/` (perkiraan 200); tes baru 198 baris. Diuji di sandbox Linux
+  (Python 3.12.3, ruff 0.17.7, Pillow 13.0.0, Noto CJK): `check.py`, 23 tes (7 lama + 16 baru, termasuk
+  geometri zona, validasi, preset lama, CLI roundtrip, 4 desain x 2 zona x 2 margin diukur per piksel); hasil
+  dengan zona aman mati **identik bit-demi-bit** dengan v0.2.2 pada 5 kasus (hash SHA-256 sebelum dan sesudah);
+  20 render pengukuran: 0 piksel di luar zona; uji mutasi (4 perubahan sengaja pada kode) semuanya ditangkap tes;
+  GUI sungguhan di layar virtual (Xvfb) untuk mata dan vortex, termasuk muat dan simpan preset. BELUM diuji:
+  workflow CI di GitHub (Python 3.10 dan 3.13), Python 3.10 sungguhan (hanya `ruff` target `py310`; sintaks
+  `float | None` butuh 3.10), GUI dan font sistem di komputer pemilik (Windows), tampilan di platform yang
+  memotong foto profil bulat, dan `check.py` di Windows/macOS; itulah yang diverifikasi pemilik.
+  Temuan di luar CP4 (belum diperbaiki): pada jendela 1080 x 700 (ukuran minimum) bagian bawah preview
+  tampak tertutup galeri; panel kanan tidak diubah di CP4.
 
 ## 11. Glosarium singkat
 

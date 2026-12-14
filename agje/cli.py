@@ -7,7 +7,7 @@ import shlex
 
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
-from .core import Options, render
+from .core import SAFE_ZONES, Options, render
 from .themes import COLOR_KEYS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 
@@ -49,6 +49,10 @@ def to_cli(o, out=None):
         a += ["--extra-chars", o.extra_chars]
     if o.min_size:
         a += ["--min-size", str(o.min_size)]
+    if o.safe_zone != "off":
+        a += ["--safe-zone", o.safe_zone]
+        if o.safe_margin is not None:
+            a += ["--safe-margin", f"{o.safe_margin:g}"]
     if o.mode == "eye":
         a += ["--ornaments", o.ornaments, "--density", str(o.density), "--orb-count", str(o.orb_count)]
         if o.bg_chars:
@@ -112,6 +116,18 @@ def _common(p):
     g.add_argument("--sat", type=float, help="pengali saturasi (1 = tetap)")
     g.add_argument("--bright", type=float, help="pengali kecerahan (1 = tetap)")
     p.add_argument("--circle", action="store_true", help="potong bulat (PNG transparan)")
+    g = p.add_argument_group("zona aman")
+    g.add_argument(
+        "--safe-zone",
+        choices=SAFE_ZONES,
+        help="perkecil isi bila perlu agar tidak melewati zona: square (persegi) atau circle (bulat, aman untuk foto profil bulat)",
+    )
+    g.add_argument(
+        "--safe-margin",
+        type=float,
+        metavar="PERSEN",
+        help="margin zona aman, persen dari sisi kanvas (bawaan: 8 untuk square, 6 untuk circle)",
+    )
     p.add_argument("--min-size", type=int, help="ukuran karakter terkecil (px)")
     p.add_argument("--out", help="file hasil")
 
@@ -203,6 +219,8 @@ def options_from_args(args, mode):
         "kanji_set",
         "extra_chars",
         "min_size",
+        "safe_zone",
+        "safe_margin",
         "ornaments",
         "density",
         "orb_count",

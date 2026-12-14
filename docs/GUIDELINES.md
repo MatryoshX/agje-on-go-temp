@@ -475,7 +475,7 @@ Tingkat: **Ringan**. Dokumen acuan: `docs/ROADMAP.md`. Keadaan setelah CP3 (pake
 | `CHANGELOG.md` | Ada; versi program dicocokkan dengannya oleh `check.py` |
 | Satu perintah check | `scripts/check.py` (format, lint, kompilasi, tes, versi, kebersihan git, render) |
 | Lint dan format | `ruff` (konfigurasi di `pyproject.toml`, versi dikunci di `requirements-dev.txt`); 13 temuan diperbaiki dan 9 berkas diformat ulang |
-| CI | `.github/workflows/ci.yml` (Ubuntu, Python 3.9 dan 3.12, `fonts-noto-cjk`); **belum teruji di GitHub** |
+| CI | `.github/workflows/ci.yml` (Ubuntu, Python 3.10 dan 3.12, `fonts-noto-cjk`); **belum teruji di GitHub** |
 | Asal-usul data | `docs/DATA.md` dan `scripts/regenerate_kanji.py` (hasil identik dengan daftar yang tertanam) |
 | Git | `.gitattributes`; commit `CPn: ...`; tag `vX.Y.Z` beranotasi (v0.1.0 di commit awal, v0.2.0, v0.2.1) |
 | Konvensi bahasa | **Penyimpangan tercatat** di ROADMAP bagian 4: komentar, docstring, dan teks program berbahasa Indonesia; keputusan akhir ada pada pemilik |
@@ -647,7 +647,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.12"]
+        python: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

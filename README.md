@@ -6,7 +6,7 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ![GUI](docs/gui.png)
 
-**Versi 0.2.1** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
+**Versi 0.3.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
 
 | Mata | Mata (bulat) | Mata (washi) |
 |---|---|---|
@@ -31,6 +31,8 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 - **Karakter:** hiragana 46 + katakana 46 (dasar), kanji joyo (2136) + jinmeiyo (862),
   atur proporsi tiap kelompok, dan tambah karakter sendiri.
 - Susunan acak tapi bisa diulang dengan `seed`.
+- **Zona aman:** isi diperkecil bila perlu agar tidak ada huruf yang terpotong di tepi kanvas
+  atau saat platform memotong foto profil menjadi bulat (margin bisa diatur).
 
 ## Instalasi
 
@@ -59,6 +61,8 @@ python gui.py
 ```
 
 1. Tab **Desain**: pilih Mata atau Vortex, atur seed dan opsi desain.
+   Kotak **Zona aman**: pilih Persegi atau Bulat (margin bawaan 8% dan 6%, bisa diubah).
+   Garis panduan di preview: biru = batas potong bulat, kuning = zona aman (tidak ikut tersimpan).
 2. Tab **Font & Karakter**: pilih font dari daftar (kolom cari tersedia), atur karakter.
 3. Tab **Warna**: pilih preset atau ubah warna satu per satu.
 4. **Buat preview** (mode mata butuh beberapa detik; ada tombol Batalkan).
@@ -70,6 +74,7 @@ python gui.py
 
 ```bash
 python nirmana.py eye --theme Sakura --seed 5 --circle
+python nirmana.py vortex --safe-zone circle --safe-margin 6
 python nirmana.py vortex --theme Neon --arms 12 --twist 0.22
 python nirmana.py vortex --font-name "Noto Serif CJK JP Bold" --random-theme 7
 python nirmana.py eye --theme Emas --color accent=#FF8800 --hue 20
@@ -97,6 +102,8 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 | `--weights 1,1,2` | Proporsi hiragana, katakana, kanji |
 | `--extra-chars TEKS` | Karakter tambahan |
 | `--circle` | Potong bulat, PNG transparan |
+| `--safe-zone square\|circle` | Zona aman: perkecil isi agar tidak melewati zona persegi atau bulat (bawaan: mati) |
+| `--safe-margin PERSEN` | Margin zona aman dari tiap tepi, persen sisi kanvas (bawaan 8 untuk `square`, 6 untuk `circle`; 0 sampai 30) |
 | `--preset FILE` | Muat pengaturan dari preset JSON buatan GUI |
 
 Khusus `eye`: `--ornaments none|rings|full`, `--density`, `--orb-count`, `--bg-chars`.
@@ -156,6 +163,7 @@ Asal data kanji dan catatan font: [docs/DATA.md](docs/DATA.md). Panduan upload d
 - **`No module named tkinter`:** lihat bagian instalasi di atas.
 - **Daftar font kosong / "Font Jepang tidak ketemu":** pasang font Jepang atau taruh di `fonts/`.
 - **Kanji tertentu tidak muncul:** font belum mencakupnya (lihat persentase di daftar font).
+- **Zona aman membuat gambar lebih kecil:** memang begitu; isi dikecilkan sekitar pusat sampai muat. Kecilkan margin atau matikan zona aman bila tidak perlu. Pada desain bawaan skalanya sekitar 0,85 sampai 0,89, jadi karakter ikut mengecil dengan perbandingan yang sama.
 - **Preview mata lambat:** turunkan **Kepadatan** atau pakai vortex untuk eksplorasi cepat.
 
 ## Lisensi

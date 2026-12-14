@@ -3,6 +3,14 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.3.0 (2026-12-14)
+
+- Zona aman (`--safe-zone square|circle`, `--safe-margin PERSEN`; di GUI: kotak "Zona aman"): isi gambar diperkecil bila perlu agar tidak melewati zona, sehingga tidak ada huruf yang terpotong saat dipakai sebagai foto profil. Margin bawaan 8% (persegi) dan 6% (bulat); tanpa opsi ini hasil identik dengan 0.2.2.
+- Vortex dan latar mata (`--bg-chars`) memakai batas bulat saat zona aman aktif: huruf yang menyentuh tepi kanvas dibuang, bukan dipotong.
+- GUI: garis panduan di preview (biru = batas potong bulat, kuning = zona aman); garis tidak ikut tersimpan.
+- Preset: bidang `safe_zone` dan `safe_margin` ditambahkan; preset lama tetap terbaca (zona aman mati).
+- `docs/GUIDELINES.md` disamakan dengan salinan pemilik (matriks CI Python 3.10, bukan 3.9).
+
 ## 0.2.2 (2026-12-11)
 
 - Perbaikan CI: Python 3.9 dihapus (tidak tersedia di runner Ubuntu 26.04 dan sudah melewati akhir dukungannya); matriks kini Python 3.10 dan 3.13.

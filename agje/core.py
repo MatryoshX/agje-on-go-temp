@@ -14,6 +14,14 @@ from .themes import DEFAULT_THEME, Theme, get_theme
 S = 1024
 CX = CY = S / 2
 
+# Zona aman (CP4). Margin dalam persen dari sisi kanvas, dihitung dari tiap tepi.
+SAFE_ZONES = ("off", "square", "circle")
+SAFE_DEFAULT_MARGIN = {"square": 8.0, "circle": 6.0}  # bawaan tiap bentuk (persen)
+SAFE_MAX_MARGIN = 30.0
+FIT_PAD = 3.0  # px cadangan: jangkauan kernel LANCZOS saat memperkecil
+GLYPH_REACH = 0.75  # jari-jari (x ukuran) lingkaran yang pasti memuat satu huruf, termasuk saat diputar
+BG_FIELD_RADIUS = 500  # batas karakter latar mata saat zona aman aktif (= tepi luar cincin)
+
 
 class Cancelled(Exception):
     """Dilempar bila render dibatalkan lewat objek cancel."""
@@ -38,6 +46,9 @@ class Options:
     # umum
     circle: bool = False
     min_size: int = 0  # 0 = bawaan mode (eye 7, vortex 5)
+    # zona aman: isi gambar diperkecil bila perlu agar tidak keluar dari zona
+    safe_zone: str = "off"  # "off" | "square" | "circle"
+    safe_margin: float | None = None  # persen sisi; None = bawaan bentuknya (8 persegi, 6 bulat)
     # eye
     ornaments: str = "full"  # none | rings | full
     density: int = 400000
@@ -78,6 +89,69 @@ class Options:
                 v = tuple(float(x) for x in v)
             setattr(o, k, v)
         return o
+
+
+# --------------------------------------------------------------------------
+# Zona aman
+# --------------------------------------------------------------------------
+def safe_margin_percent(opts):
+    """Margin zona aman dalam persen; None pada opsi berarti bawaan bentuknya."""
+    if opts.safe_margin is not None:
+        return float(opts.safe_margin)
+    return SAFE_DEFAULT_MARGIN.get(opts.safe_zone, SAFE_DEFAULT_MARGIN["square"])
+
+
+def validate_safe_zone(opts):
+    if opts.safe_zone not in SAFE_ZONES:
+        raise ValueError(f"Zona aman tidak dikenal: {opts.safe_zone!r}. Pilihan: {', '.join(SAFE_ZONES)}")
+    if opts.safe_zone != "off" and not 0 <= safe_margin_percent(opts) <= SAFE_MAX_MARGIN:
+        raise ValueError(f"Margin zona aman harus 0 sampai {SAFE_MAX_MARGIN:g} persen.")
+
+
+def safe_zone_px(opts):
+    """Jarak (px) dari pusat kanvas sampai batas zona aman, atau None bila zona aman mati.
+
+    Persegi: setengah sisi persegi zona. Bulat: jari-jari lingkaran zona. Keduanya S * (0,5 - margin).
+    """
+    if opts.safe_zone == "off":
+        return None
+    return S * (0.5 - safe_margin_percent(opts) / 100.0)
+
+
+class Extent:
+    """Mencatat sejauh mana karakter terletak dari pusat kanvas (untuk menghitung skala zona aman)."""
+
+    def __init__(self):
+        self.half = 0.0  # jarak terjauh pada sumbu x atau y (dipakai zona persegi)
+        self.radius = 0.0  # jarak terjauh dari pusat (dipakai zona bulat)
+
+    def add_box(self, x, y, half):
+        """Kotak sejajar sumbu berpusat di (x, y) dengan setengah sisi `half`."""
+        dx, dy = abs(x - CX) + half, abs(y - CY) + half
+        self.half = max(self.half, dx, dy)
+        self.radius = max(self.radius, math.hypot(dx, dy))
+
+    def add_disc(self, x, y, rad):
+        """Lingkaran berpusat di (x, y) dengan jari-jari `rad` (huruf yang boleh berputar)."""
+        d = math.hypot(x - CX, y - CY) + rad
+        self.radius = max(self.radius, d)
+        self.half = max(self.half, abs(x - CX) + rad, abs(y - CY) + rad)
+
+
+def fit_to_zone(img, opts, ext):
+    """Perkecil gambar sekitar pusat kanvas bila isinya melewati zona aman. Tidak pernah memperbesar."""
+    zone = safe_zone_px(opts)
+    reach = ext.half if opts.safe_zone == "square" else ext.radius
+    if zone is None or reach <= 0:
+        return img
+    scale = min(1.0, (zone - FIT_PAD) / reach)
+    n = int(S * scale)
+    if scale >= 1.0 or n < 1:
+        return img
+    out = Image.new("RGB", (S, S), tuple(opts.theme.bg))
+    off = (S - n) // 2
+    out.paste(img.resize((n, n), Image.LANCZOS), (off, off))
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -262,13 +336,14 @@ def build_eye_maps(opts, theme, rng):
     return label, size, col
 
 
-def render_eye(opts, theme, picker, get_font, rng, prog):
+def render_eye(opts, theme, picker, get_font, rng, prog, ext):
     prog(0.0, "Menyusun peta mata")
     label, size_map, col_map = build_eye_maps(opts, theme, rng)
     img = Image.new("RGB", (S, S), tuple(theme.bg))
     draw = ImageDraw.Draw(img)
     occ = np.zeros((S, S), bool)
     min_size = opts.min_size or 7
+    safe = opts.safe_zone != "off"
     placed = 0
     passes = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42]
     total = len(passes) * opts.density
@@ -279,7 +354,7 @@ def render_eye(opts, theme, picker, get_font, rng, prog):
                 prog((done + n) / total, f"Menempatkan karakter ({placed})")
             x, y = rng.randrange(4, S - 4), rng.randrange(4, S - 4)
             lab = label[y, x]
-            if lab == BG and not opts.bg_chars:
+            if lab == BG and (not opts.bg_chars or (safe and math.hypot(x - CX, y - CY) > BG_FIELD_RADIUS)):
                 continue
             sz = int(round(size_map[y, x] * fac * rng.uniform(0.92, 1.08)))
             if sz < min_size:
@@ -296,6 +371,7 @@ def render_eye(opts, theme, picker, get_font, rng, prog):
             if occ[y0:y1, x0:x1].any():
                 continue
             occ[y0:y1, x0:x1] = True
+            ext.add_box(x, y, half * 1.1 + 1)
             c = col_map[y, x] * rng.uniform(0.88, 1.08)
             c = tuple(int(v) for v in np.clip(c, 0, 255))
             draw.text((x, y), picker(), font=get_font(sz), fill=c, anchor="mm")
@@ -308,10 +384,11 @@ def render_eye(opts, theme, picker, get_font, rng, prog):
 # --------------------------------------------------------------------------
 # MODE VORTEX
 # --------------------------------------------------------------------------
-def render_vortex(opts, theme, picker, get_font, rng, prog):
+def render_vortex(opts, theme, picker, get_font, rng, prog, ext):
     """Spiral logaritmik: ukuran karakter sebanding dengan jarak dari pusat."""
     A, b, R0 = max(1, opts.arms), opts.twist, opts.outer_radius
     min_size = opts.min_size or 5
+    safe = opts.safe_zone != "off"
     bg = np.array(theme.bg, np.float32)
     arms_col = theme.arms or [theme.accent]
     k = (1 - math.exp(-2 * math.pi * b)) / (A * opts.gap)  # ukuran = k * r
@@ -331,6 +408,9 @@ def render_vortex(opts, theme, picker, get_font, rng, prog):
             x, y = CX + r * math.cos(ang), CY + r * math.sin(ang)
             sz = int(round(k * r))
             if sz >= min_size and -sz < x < S + sz and -sz < y < S + sz:
+                if safe and math.hypot(x - CX, y - CY) + GLYPH_REACH * sz > S / 2:
+                    th += k  # zona aman: huruf yang menyentuh tepi kanvas dibuang, bukan dipotong
+                    continue
                 depth = (r / R0) ** 0.55
                 wave = 0.82 + 0.18 * math.sin(math.log(r) * 14 + phase)
                 bright = (0.18 + 0.82 * depth) * wave * rng.uniform(0.9, 1.08)
@@ -349,6 +429,7 @@ def render_vortex(opts, theme, picker, get_font, rng, prog):
                 if rot:
                     m = m.rotate(rot, resample=Image.BICUBIC)
                 img.paste(c, (int(x - box / 2), int(y - box / 2)), m)
+                ext.add_disc(x, y, GLYPH_REACH * sz)
                 placed += 1
             th += k
 
@@ -368,6 +449,7 @@ def render_vortex(opts, theme, picker, get_font, rng, prog):
 # --------------------------------------------------------------------------
 def render(opts, progress=None, cancel=None):
     """Render satu gambar 1024x1024. progress(frac, pesan); cancel: threading.Event."""
+    validate_safe_zone(opts)
     prog = _Progress(progress, cancel)
     rng = random.Random(opts.seed)
     path, index = (opts.font_path, opts.font_index) if opts.font_path else fontlib.default_font()
@@ -375,13 +457,16 @@ def render(opts, progress=None, cancel=None):
     picker = build_picker(opts, rng, allowed)
     get_font = FontCache(path, index)
     theme = opts.theme
+    ext = Extent()
 
     if opts.mode == "eye":
-        img = render_eye(opts, theme, picker, get_font, rng, prog)
+        img = render_eye(opts, theme, picker, get_font, rng, prog, ext)
     elif opts.mode == "vortex":
-        img = render_vortex(opts, theme, picker, get_font, rng, prog)
+        img = render_vortex(opts, theme, picker, get_font, rng, prog, ext)
     else:
         raise ValueError(f"Mode tidak dikenal: {opts.mode}")
+
+    img = fit_to_zone(img, opts, ext)
 
     if opts.circle:
         mask = Image.new("L", (S, S), 0)

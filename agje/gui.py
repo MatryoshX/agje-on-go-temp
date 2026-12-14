@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageTk
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .cli import load_preset, save_preset, to_cli
-from .core import Cancelled, Options, render
+from .core import SAFE_DEFAULT_MARGIN, Cancelled, Options, S, render, safe_zone_px
 from .themes import COLOR_FIELDS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 PREVIEW = 460
@@ -92,6 +92,8 @@ class App(tk.Tk):
         self.fonts, self.font_view = [], []
         self.font_path, self.font_index = "", 0
         self.image = None
+        self.image_opts = None  # pengaturan yang dipakai untuk self.image (dasar garis panduan)
+        self._render_opts = None
         self.photo = None
         self.thumbs = [None] * N_VARIANTS
         self.variants = [None] * N_VARIANTS
@@ -119,6 +121,9 @@ class App(tk.Tk):
         V.seed = tk.IntVar(value=d.seed)
         V.circle = tk.BooleanVar(value=d.circle)
         V.min_size = tk.IntVar(value=d.min_size)
+        V.safe_zone = tk.StringVar(value=d.safe_zone)
+        V.safe_margin = tk.DoubleVar(value=SAFE_DEFAULT_MARGIN["square"])
+        V.guide = tk.BooleanVar(value=True)
         V.ornaments = tk.StringVar(value=d.ornaments)
         V.density = tk.IntVar(value=d.density)
         V.orb_count = tk.IntVar(value=d.orb_count)
@@ -149,6 +154,8 @@ class App(tk.Tk):
             V.seed,
             V.circle,
             V.min_size,
+            V.safe_zone,
+            V.safe_margin,
             V.ornaments,
             V.density,
             V.orb_count,
@@ -173,6 +180,7 @@ class App(tk.Tk):
         ]
         for v in self._auto_vars:
             v.trace_add("write", lambda *_: self._changed())
+        V.guide.trace_add("write", lambda *_: self._draw_preview())  # hanya tampilan, tanpa render ulang
 
     # ------------------------------------------------------------------- UI
     def _build(self):
@@ -218,7 +226,23 @@ class App(tk.Tk):
         ttk.Button(row, text="Acak seed", command=self._random_seed).pack(side="left")
 
         ttk.Checkbutton(f, text="Potong bulat (PNG transparan)", variable=self.circle).pack(anchor="w", pady=(8, 0))
-        Slider(f, "Karakter terkecil (px)", self.min_size, 0, 14).pack(fill="x", pady=(4, 0))
+        zb = ttk.LabelFrame(f, text="Zona aman (isi tidak terpotong)", padding=8)
+        zb.pack(fill="x", pady=(8, 0))
+        r = ttk.Frame(zb)
+        r.pack(fill="x")
+        for text, val in (("Mati", "off"), ("Persegi", "square"), ("Bulat", "circle")):
+            ttk.Radiobutton(r, text=text, variable=self.safe_zone, value=val, command=self._on_safe_zone).pack(
+                side="left", padx=(0, 10)
+            )
+        Slider(zb, "Margin (% sisi)", self.safe_margin, 0, 20, 0.5, "{:.1f}").pack(fill="x", pady=(4, 0))
+        ttk.Checkbutton(zb, text="Garis panduan di preview", variable=self.guide).pack(anchor="w")
+        ttk.Label(
+            zb,
+            text="Biru = batas potong bulat, kuning = zona aman. Garis hanya di tampilan, tidak ikut tersimpan.",
+            foreground="gray",
+            wraplength=350,
+        ).pack(anchor="w")
+        Slider(f, "Karakter terkecil (px)", self.min_size, 0, 14).pack(fill="x", pady=(8, 0))
         ttk.Label(f, text="0 = otomatis (mata 7, vortex 5)", foreground="gray").pack(anchor="w")
 
         self.eye_box = ttk.LabelFrame(f, text="Opsi mata", padding=8)
@@ -396,6 +420,12 @@ class App(tk.Tk):
         self.vortex_box.pack_forget()
         (self.eye_box if self.mode.get() == "eye" else self.vortex_box).pack(fill="x", pady=10)
 
+    def _on_safe_zone(self):
+        """Ganti bentuk zona: margin kembali ke bawaan bentuk itu (8 persegi, 6 bulat)."""
+        shape = self.safe_zone.get()
+        if shape in SAFE_DEFAULT_MARGIN:
+            self.safe_margin.set(SAFE_DEFAULT_MARGIN[shape])
+
     def _random_seed(self):
         self.seed.set(random.randint(1, 99999))
 
@@ -550,6 +580,8 @@ class App(tk.Tk):
         o.theme = self.theme.adjusted(self.hue.get(), self.sat.get(), self.bright.get()).copy()
         o.circle = self.circle.get()
         o.min_size = int(self.min_size.get())
+        o.safe_zone = self.safe_zone.get()
+        o.safe_margin = float(self.safe_margin.get())
         o.ornaments = self.ornaments.get()
         o.density = int(self.density.get())
         o.orb_count = int(self.orb_count.get())
@@ -581,6 +613,10 @@ class App(tk.Tk):
             self._reset_adjust()
             self.circle.set(o.circle)
             self.min_size.set(o.min_size)
+            self.safe_zone.set(o.safe_zone)
+            self.safe_margin.set(
+                o.safe_margin if o.safe_margin is not None else SAFE_DEFAULT_MARGIN.get(o.safe_zone, 8.0)
+            )
             self.ornaments.set(o.ornaments)
             self.density.set(o.density)
             self.orb_count.set(o.orb_count)
@@ -616,6 +652,7 @@ class App(tk.Tk):
         except tk.TclError:
             messagebox.showerror("Input tidak valid", "Ada kolom angka yang kosong atau salah.")
             return
+        self._render_opts = o
         self.cancel.clear()
         self._set_busy(True)
         self._set_status("Memulai...")
@@ -682,10 +719,29 @@ class App(tk.Tk):
             im = Image.alpha_composite(bg, im)
         return im.convert("RGB")
 
-    def _show(self, img):
-        self.image = img
-        self.photo = ImageTk.PhotoImage(self._flatten(img, PREVIEW))
+    def _show(self, img, opts):
+        self.image, self.image_opts = img, opts
+        self._draw_preview()
+
+    def _draw_preview(self):
+        if self.image is None:
+            return
+        im = self._flatten(self.image, PREVIEW)
+        if self.guide.get():
+            self._draw_guides(im, self.image_opts)
+        self.photo = ImageTk.PhotoImage(im)
         self.preview.config(image=self.photo, text="")
+
+    @staticmethod
+    def _draw_guides(im, o):
+        """Garis panduan hanya pada salinan tampilan; self.image dan berkas PNG tidak berubah."""
+        k, c = PREVIEW / S, PREVIEW / 2
+        d = ImageDraw.Draw(im)
+        d.ellipse((0, 0, PREVIEW - 1, PREVIEW - 1), outline="#00d5ff")  # batas potong bulat platform
+        zone = safe_zone_px(o)
+        if zone is not None:
+            box = (c - zone * k, c - zone * k, c + zone * k, c + zone * k)
+            (d.rectangle if o.safe_zone == "square" else d.ellipse)(box, outline="#ffd400")
 
     def _pick_variant(self, i):
         v = self.variants[i]
@@ -693,7 +749,7 @@ class App(tk.Tk):
             return
         img, o = v
         self.apply_options(o)
-        self._show(img)
+        self._show(img, o)
         self._set_status(f"Variasi {i + 1} dipakai (seed {o.seed}).")
 
     def _poll(self):
@@ -705,7 +761,7 @@ class App(tk.Tk):
                     self.pbar["value"] = msg[1]
                     self._set_status(msg[2])
                 elif kind == "done":
-                    self._show(msg[1])
+                    self._show(msg[1], self._render_opts)
                     self._finish("Selesai. Atur opsi lalu buat lagi, atau simpan PNG.")
                 elif kind == "variant":
                     _, i, img, o = msg
@@ -713,7 +769,7 @@ class App(tk.Tk):
                     self.thumbs[i] = ImageTk.PhotoImage(self._flatten(img, THUMB))
                     self.thumb_labels[i].config(image=self.thumbs[i])
                     if i == 0:
-                        self._show(img)
+                        self._show(img, o)
                 elif kind == "variants_done":
                     self._finish("Variasi selesai. Klik salah satu untuk memakainya.")
                 elif kind == "cancelled":
