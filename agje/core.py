@@ -1,4 +1,4 @@
-"""Mesin render nirmana: mode eye dan vortex. Dipakai oleh CLI dan GUI."""
+"""Mesin render nirmana: mode eye, vortex, dan glyphfill. Dipakai oleh CLI dan GUI."""
 
 import math
 import random
@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw
 
 from . import fonts as fontlib
 from .charsets import HIRAGANA, KANJI_SETS, KATAKANA
+from .glyphfill import render_glyphfill, validate_glyphfill
 from .themes import DEFAULT_THEME, Theme, get_theme
 
 S = 1024
@@ -29,7 +30,7 @@ class Cancelled(Exception):
 
 @dataclass
 class Options:
-    mode: str = "eye"  # "eye" | "vortex"
+    mode: str = "eye"  # "eye" | "vortex" | "glyphfill"
     seed: int = 1
     # font
     font_path: str = ""  # kosong = otomatis
@@ -61,6 +62,13 @@ class Options:
     outer_radius: float = 560.0
     upright: bool = False
     core_char: str = "渦"
+    # glyphfill (CP5): huruf besar sebagai cetakan, goresannya diisi huruf kecil
+    big_char: str = ""  # kosong = acak dari ketiga jenis huruf
+    fill_size: str = "random"  # "random" | "depth"
+    fill_max: int = 34  # ukuran pengisi terbesar (px); yang terkecil memakai min_size
+    fill_attempts: int = 40000  # jumlah percobaan penempatan; makin besar makin padat dan lambat
+    fill_accent: float = 0.0  # porsi pengisi berwarna aksen (0 sampai 0,5)
+    outline_accent: bool = False  # garis tepi huruf besar berwarna aksen
 
     def copy(self):
         return Options.from_dict(self.to_dict())
@@ -463,6 +471,9 @@ def render(opts, progress=None, cancel=None):
         img = render_eye(opts, theme, picker, get_font, rng, prog, ext)
     elif opts.mode == "vortex":
         img = render_vortex(opts, theme, picker, get_font, rng, prog, ext)
+    elif opts.mode == "glyphfill":
+        validate_glyphfill(opts)
+        img = render_glyphfill(opts, theme, picker, get_font, rng, prog, ext, allowed, S)
     else:
         raise ValueError(f"Mode tidak dikenal: {opts.mode}")
 

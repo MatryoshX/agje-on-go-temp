@@ -3,6 +3,14 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.4.0 (2026-12-15)
+
+- Bentuk baru `glyphfill` (`python nirmana.py glyphfill`; di GUI: pilihan "Isi huruf"): satu huruf besar (hiragana, katakana, atau kanji; dipilih lewat `--big-char` atau acak) menjadi cetakan, dan goresannya diisi huruf kecil tanpa saling menimpa dan tanpa keluar dari bentuk huruf.
+- Dua cara menentukan ukuran pengisi sebagai pembanding: `--fill-size random` (acak antara `--min-size` dan `--fill-max`) dan `--fill-size depth` (besar di dalam goresan, mengecil di dekat tepi).
+- Aksen opsional yang bisa dipilih terpisah: `--fill-accent PORSI` (sebagian pengisi berwarna aksen) dan `--outline-accent` (garis tepi huruf besar berwarna aksen). Kepadatan diatur `--fill-attempts`.
+- Zona aman, potong bulat, tema warna, font, dan preset bekerja seperti di desain lain. Preset: enam bidang baru dengan nilai bawaan; preset lama tetap terbaca.
+- Mata dan vortex tidak berubah.
+
 ## 0.3.0 (2026-12-14)
 
 - Zona aman (`--safe-zone square|circle`, `--safe-margin PERSEN`; di GUI: kotak "Zona aman"): isi gambar diperkecil bila perlu agar tidak melewati zona, sehingga tidak ada huruf yang terpotong saat dipakai sebagai foto profil. Margin bawaan 8% (persegi) dan 6% (bulat); tanpa opsi ini hasil identik dengan 0.2.2.

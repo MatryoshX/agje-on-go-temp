@@ -82,7 +82,7 @@ def check_git_hygiene():
 
 
 def check_render():
-    """Render vortex ke folder sementara dan pastikan PNG 1024x1024 terbentuk."""
+    """Render vortex dan glyphfill ke folder sementara dan pastikan PNG 1024x1024 terbentuk."""
     from agje import core, fonts
 
     try:
@@ -92,24 +92,25 @@ def check_render():
         return
     from PIL import Image
 
-    with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "vortex.png"
-        proc = subprocess.run(
-            [sys.executable, "nirmana.py", "vortex", "--out", str(out)],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        ok = proc.returncode == 0 and out.exists()
-        if ok:
-            with Image.open(out) as im:
-                ok = im.size == (core.S, core.S)
-        report("OK" if ok else "GAGAL", "render vortex lewat CLI menghasilkan PNG 1024x1024")
-        if not ok:
-            for line in (proc.stdout + proc.stderr).strip().splitlines()[-10:]:
-                print("        " + line)
+    for mode, extra in (("vortex", []), ("glyphfill", ["--fill-attempts", "8000"])):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / f"{mode}.png"
+            proc = subprocess.run(
+                [sys.executable, "nirmana.py", mode, *extra, "--out", str(out)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            ok = proc.returncode == 0 and out.exists()
+            if ok:
+                with Image.open(out) as im:
+                    ok = im.size == (core.S, core.S)
+            report("OK" if ok else "GAGAL", f"render {mode} lewat CLI menghasilkan PNG 1024x1024")
+            if not ok:
+                for line in (proc.stdout + proc.stderr).strip().splitlines()[-10:]:
+                    print("        " + line)
 
 
 def main():

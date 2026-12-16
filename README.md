@@ -6,7 +6,7 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ![GUI](docs/gui.png)
 
-**Versi 0.3.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
+**Versi 0.4.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
 
 | Mata | Mata (bulat) | Mata (washi) |
 |---|---|---|
@@ -18,8 +18,10 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ## Fitur
 
-- **Dua desain:** `eye` (mata dari karakter, tanpa alis, dengan ornamen luar) dan
-  `vortex` (pusaran spiral dengan kesan masuk ke dalam).
+- **Tiga desain:** `eye` (mata dari karakter, tanpa alis, dengan ornamen luar),
+  `vortex` (pusaran spiral dengan kesan masuk ke dalam), dan `glyphfill` (satu huruf besar
+  yang goresannya diisi huruf-huruf kecil; ukuran pengisi acak atau menurut kedalaman goresan,
+  aksen merah opsional).
 - **GUI:** preview langsung, galeri 6 variasi (susunan atau warna), simpan PNG,
   simpan/muat preset, salin perintah CLI yang setara.
 - **Semua font Jepang di sistem** dipindai otomatis (Windows, macOS, Linux), termasuk
@@ -60,7 +62,7 @@ GUI memakai Tkinter:
 python gui.py
 ```
 
-1. Tab **Desain**: pilih Mata atau Vortex, atur seed dan opsi desain.
+1. Tab **Desain**: pilih Mata, Vortex, atau Isi huruf, atur seed dan opsi desain.
    Kotak **Zona aman**: pilih Persegi atau Bulat (margin bawaan 8% dan 6%, bisa diubah).
    Garis panduan di preview: biru = batas potong bulat, kuning = zona aman (tidak ikut tersimpan).
 2. Tab **Font & Karakter**: pilih font dari daftar (kolom cari tersedia), atur karakter.
@@ -75,6 +77,7 @@ python gui.py
 ```bash
 python nirmana.py eye --theme Sakura --seed 5 --circle
 python nirmana.py vortex --safe-zone circle --safe-margin 6
+python nirmana.py glyphfill --big-char 愛 --fill-size depth --fill-accent 0.15 --outline-accent
 python nirmana.py vortex --theme Neon --arms 12 --twist 0.22
 python nirmana.py vortex --font-name "Noto Serif CJK JP Bold" --random-theme 7
 python nirmana.py eye --theme Emas --color accent=#FF8800 --hue 20
@@ -108,6 +111,9 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 
 Khusus `eye`: `--ornaments none|rings|full`, `--density`, `--orb-count`, `--bg-chars`.
 Khusus `vortex`: `--arms`, `--twist`, `--gap`, `--outer-radius`, `--upright`, `--core-char`.
+Khusus `glyphfill`: `--big-char` (satu huruf; kosong = acak), `--fill-size random|depth`, `--fill-max` (px),
+`--fill-attempts` (kepadatan), `--fill-accent PORSI` (0 sampai 0,5), `--outline-accent`. Ukuran pengisi
+terkecil memakai `--min-size` (0 = 6 px).
 
 ## Font
 
@@ -126,6 +132,7 @@ Khusus `vortex`: `--arms`, `--twist`, `--gap`, `--outer-radius`, `--upright`, `-
 ├── nirmana.py          # CLI
 ├── agje/
 │   ├── core.py         # mesin render (eye, vortex)
+│   ├── glyphfill.py    # bentuk glyphfill (huruf besar diisi huruf kecil)
 │   ├── themes.py       # tema warna dan preset
 │   ├── fonts.py        # pemindaian font Jepang
 │   ├── charsets.py     # hiragana, katakana, kanji

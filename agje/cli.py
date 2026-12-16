@@ -8,6 +8,7 @@ import shlex
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .core import SAFE_ZONES, Options, render
+from .glyphfill import FILL_SIZES
 from .themes import COLOR_KEYS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 
@@ -57,6 +58,14 @@ def to_cli(o, out=None):
         a += ["--ornaments", o.ornaments, "--density", str(o.density), "--orb-count", str(o.orb_count)]
         if o.bg_chars:
             a.append("--bg-chars")
+    elif o.mode == "glyphfill":
+        a += ["--fill-size", o.fill_size, "--fill-max", str(o.fill_max), "--fill-attempts", str(o.fill_attempts)]
+        if o.big_char:
+            a += ["--big-char", o.big_char[0]]
+        if o.fill_accent:
+            a += ["--fill-accent", f"{o.fill_accent:g}"]
+        if o.outline_accent:
+            a.append("--outline-accent")
     else:
         a += [
             "--arms",
@@ -159,6 +168,21 @@ def build_parser():
     pv.add_argument("--upright", action="store_true")
     pv.add_argument("--core-char", help="karakter di pusat ('' untuk mematikan)")
 
+    pg = sub.add_parser("glyphfill", help="huruf besar yang goresannya diisi huruf kecil", **sk)
+    _common(pg)
+    pg.add_argument("--big-char", help="huruf besar (satu karakter); kosong = acak dari ketiga jenis huruf")
+    pg.add_argument(
+        "--fill-size",
+        choices=FILL_SIZES,
+        help="random: ukuran pengisi acak antara terkecil dan terbesar; depth: besar di dalam goresan, kecil di dekat tepi",
+    )
+    pg.add_argument("--fill-max", type=int, help="ukuran pengisi terbesar, px (bawaan 34; yang terkecil: --min-size)")
+    pg.add_argument(
+        "--fill-attempts", type=int, help="jumlah percobaan penempatan; makin besar makin padat (bawaan 40000)"
+    )
+    pg.add_argument("--fill-accent", type=float, metavar="PORSI", help="porsi pengisi berwarna aksen, 0 sampai 0,5")
+    pg.add_argument("--outline-accent", action="store_true", help="garis tepi huruf besar berwarna aksen")
+
     pf = sub.add_parser("fonts", help="daftar font Jepang yang terdeteksi", **sk)
     pf.add_argument("--search", help="filter nama")
     pf.add_argument("--rescan", action="store_true", help="abaikan cache, pindai ulang")
@@ -229,6 +253,11 @@ def options_from_args(args, mode):
         "gap",
         "outer_radius",
         "core_char",
+        "big_char",
+        "fill_size",
+        "fill_max",
+        "fill_attempts",
+        "fill_accent",
     ]
     mapping = {"kanji": "kanji_set"}
     for k, v in ns.items():
@@ -238,7 +267,7 @@ def options_from_args(args, mode):
     for flag, attr in (("no_hiragana", "use_hiragana"), ("no_katakana", "use_katakana"), ("no_kanji", "use_kanji")):
         if ns.get(flag):
             setattr(o, attr, False)
-    for flag in ("circle", "bg_chars", "upright"):
+    for flag in ("circle", "bg_chars", "upright", "outline_accent"):
         if ns.get(flag):
             setattr(o, flag, True)
     if "weights" in ns:

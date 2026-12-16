@@ -20,6 +20,12 @@ PREVIEW = 460
 THUMB = 118
 N_VARIANTS = 6
 SAMPLE_TEXT = "あいう アイウ 漢字 峠 渦"
+FILL_SIZE_LABELS = {"random": "Acak (terkecil sampai terbesar)", "depth": "Menurut kedalaman goresan"}
+
+
+def d_fill_size():
+    """Nilai bawaan ukuran pengisi (dari Options), dipakai bila pilihan di GUI tidak dikenal."""
+    return Options().fill_size
 
 
 class Slider(ttk.Frame):
@@ -134,6 +140,12 @@ class App(tk.Tk):
         V.outer_radius = tk.IntVar(value=int(d.outer_radius))
         V.upright = tk.BooleanVar(value=d.upright)
         V.core_char = tk.StringVar(value=d.core_char)
+        V.big_char = tk.StringVar(value=d.big_char)
+        V.fill_size = tk.StringVar(value=FILL_SIZE_LABELS[d.fill_size])
+        V.fill_max = tk.IntVar(value=d.fill_max)
+        V.fill_attempts = tk.IntVar(value=d.fill_attempts)
+        V.fill_accent = tk.DoubleVar(value=d.fill_accent * 100)  # persen di GUI, porsi 0..1 di Options
+        V.outline_accent = tk.BooleanVar(value=d.outline_accent)
         V.use_hira = tk.BooleanVar(value=True)
         V.use_kata = tk.BooleanVar(value=True)
         V.use_kanji = tk.BooleanVar(value=True)
@@ -166,6 +178,12 @@ class App(tk.Tk):
             V.outer_radius,
             V.upright,
             V.core_char,
+            V.big_char,
+            V.fill_size,
+            V.fill_max,
+            V.fill_attempts,
+            V.fill_accent,
+            V.outline_accent,
             V.use_hira,
             V.use_kata,
             V.use_kanji,
@@ -217,7 +235,12 @@ class App(tk.Tk):
         ttk.Radiobutton(row, text="Mata", variable=self.mode, value="eye", command=self._on_mode).pack(
             side="left", padx=8
         )
-        ttk.Radiobutton(row, text="Vortex", variable=self.mode, value="vortex", command=self._on_mode).pack(side="left")
+        ttk.Radiobutton(row, text="Vortex", variable=self.mode, value="vortex", command=self._on_mode).pack(
+            side="left", padx=(0, 8)
+        )
+        ttk.Radiobutton(row, text="Isi huruf", variable=self.mode, value="glyphfill", command=self._on_mode).pack(
+            side="left"
+        )
 
         row = ttk.Frame(f)
         row.pack(fill="x", pady=(10, 0))
@@ -243,7 +266,7 @@ class App(tk.Tk):
             wraplength=350,
         ).pack(anchor="w")
         Slider(f, "Karakter terkecil (px)", self.min_size, 0, 14).pack(fill="x", pady=(8, 0))
-        ttk.Label(f, text="0 = otomatis (mata 7, vortex 5)", foreground="gray").pack(anchor="w")
+        ttk.Label(f, text="0 = otomatis (mata 7, vortex 5, isi huruf 6)", foreground="gray").pack(anchor="w")
 
         self.eye_box = ttk.LabelFrame(f, text="Opsi mata", padding=8)
         r = ttk.Frame(self.eye_box)
@@ -272,6 +295,30 @@ class App(tk.Tk):
         ttk.Label(r, text="Karakter pusat:").pack(side="left")
         ttk.Entry(r, textvariable=self.core_char, width=4).pack(side="left", padx=6)
         ttk.Label(r, text="(kosong = tanpa)", foreground="gray").pack(side="left")
+
+        self.glyph_box = ttk.LabelFrame(f, text="Opsi isi huruf", padding=8)
+        r = ttk.Frame(self.glyph_box)
+        r.pack(fill="x")
+        ttk.Label(r, text="Huruf besar:").pack(side="left")
+        ttk.Entry(r, textvariable=self.big_char, width=4).pack(side="left", padx=6)
+        ttk.Label(r, text="(kosong = acak)", foreground="gray").pack(side="left")
+        r = ttk.Frame(self.glyph_box)
+        r.pack(fill="x", pady=(4, 0))
+        ttk.Label(r, text="Ukuran pengisi:").pack(side="left")
+        ttk.Combobox(
+            r, textvariable=self.fill_size, values=list(FILL_SIZE_LABELS.values()), width=30, state="readonly"
+        ).pack(side="left", padx=6)
+        Slider(self.glyph_box, "Pengisi terbesar (px)", self.fill_max, 12, 80).pack(fill="x", pady=2)
+        Slider(self.glyph_box, "Percobaan (kepadatan)", self.fill_attempts, 10000, 150000, 10000, "{:,.0f}").pack(
+            fill="x", pady=2
+        )
+        Slider(self.glyph_box, "Pengisi beraksen (%)", self.fill_accent, 0, 50, 1).pack(fill="x", pady=2)
+        ttk.Checkbutton(self.glyph_box, text="Garis tepi huruf besar beraksen", variable=self.outline_accent).pack(
+            anchor="w"
+        )
+        ttk.Label(self.glyph_box, text="Terkecil: slider 'Karakter terkecil' (0 = 6 px).", foreground="gray").pack(
+            anchor="w"
+        )
 
     def _build_font(self):
         f = self.tab_font
@@ -416,9 +463,10 @@ class App(tk.Tk):
         self.status.config(text=msg)
 
     def _on_mode(self):
-        self.eye_box.pack_forget()
-        self.vortex_box.pack_forget()
-        (self.eye_box if self.mode.get() == "eye" else self.vortex_box).pack(fill="x", pady=10)
+        boxes = {"eye": self.eye_box, "vortex": self.vortex_box, "glyphfill": self.glyph_box}
+        for box in boxes.values():
+            box.pack_forget()
+        boxes[self.mode.get()].pack(fill="x", pady=10)
 
     def _on_safe_zone(self):
         """Ganti bentuk zona: margin kembali ke bawaan bentuk itu (8 persegi, 6 bulat)."""
@@ -592,6 +640,12 @@ class App(tk.Tk):
         o.outer_radius = float(self.outer_radius.get())
         o.upright = self.upright.get()
         o.core_char = self.core_char.get()
+        o.big_char = self.big_char.get().strip()[:1]
+        o.fill_size = next((k for k, v in FILL_SIZE_LABELS.items() if v == self.fill_size.get()), d_fill_size())
+        o.fill_max = int(self.fill_max.get())
+        o.fill_attempts = int(self.fill_attempts.get())
+        o.fill_accent = float(self.fill_accent.get()) / 100.0
+        o.outline_accent = self.outline_accent.get()
         return o
 
     def apply_options(self, o):
@@ -627,6 +681,12 @@ class App(tk.Tk):
             self.outer_radius.set(int(o.outer_radius))
             self.upright.set(o.upright)
             self.core_char.set(o.core_char)
+            self.big_char.set(o.big_char)
+            self.fill_size.set(FILL_SIZE_LABELS.get(o.fill_size, FILL_SIZE_LABELS[d_fill_size()]))
+            self.fill_max.set(o.fill_max)
+            self.fill_attempts.set(o.fill_attempts)
+            self.fill_accent.set(round(o.fill_accent * 100))
+            self.outline_accent.set(o.outline_accent)
         finally:
             self._building = False
         self._on_mode()

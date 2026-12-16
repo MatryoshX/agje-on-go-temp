@@ -90,6 +90,10 @@ dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran
 - Paket aplikasi (`.exe`/`.app`) lewat PyInstaller, dibangun otomatis di CI saat tag rilis dibuat (CD).
 - Matriks CI Windows dan macOS (font sistem berbeda).
 - Penyeragaman bahasa kode ke Inggris (CP mekanis, lihat bagian 4).
+- Tata letak panel kanan pada jendela 1080 x 700 (ukuran minimum): preview bertinggi tetap 460 px ditambah
+  progress bar, status, tombol, dan galeri melebihi tinggi jendela, sehingga bagian bawah preview tertutup. Dilaporkan
+  pemilik saat verifikasi CP4 dan terlihat sama di GUI sandbox (Xvfb) pada 1080 x 700. Perbaikan yang
+  diusulkan: ukuran preview menyesuaikan tinggi yang tersisa. Keputusan pemilik 2026-12-15: masuk backlog.
 
 Sudah dipindah ke daftar CP (bagian 6): kanji besar yang diisi karakter kecil (CP5, CP6), latar transparan
 dan ekspor 512/400 (CP7).
@@ -107,8 +111,8 @@ file font di repo.
 | CP2 | Selesai | v0.2.0 | 2026-12-11 |
 | CP3 | Selesai dengan temuan (A4 dan A6: CI merah di Python 3.9, diperbaiki di CP3.1) | v0.2.1 | 2026-12-11 |
 | CP3.1 | Selesai (B1 sampai B5 sesuai) | v0.2.2 | 2026-12-11 |
-| CP4 | Paket dikirim 2026-12-14, menunggu verifikasi pemilik | - | - |
-| CP5 | Direncanakan | - | - |
+| CP4 | Selesai (diverifikasi pemilik di Windows; C0 sampai C6 dan C8 sampai C9 sesuai, C7 diuji dengan preset buatan versi baru) | v0.3.0 | 2026-12-14 |
+| CP5 | Paket dikirim 2026-12-15, menunggu verifikasi pemilik | - | - |
 | CP6 | Direncanakan | - | - |
 | CP7 | Direncanakan | - | - |
 | CP8 | Direncanakan | - | - |
@@ -205,6 +209,44 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   memotong foto profil bulat, dan `check.py` di Windows/macOS; itulah yang diverifikasi pemilik.
   Temuan di luar CP4 (belum diperbaiki): pada jendela 1080 x 700 (ukuran minimum) bagian bawah preview
   tampak tertutup galeri; panel kanan tidak diubah di CP4.
+- 2026-12-14, verifikasi CP4: pemilik memverifikasi paket `agje-cp4.zip` di Windows; verifikasi otomatis semua
+  `[OK]`, C0 sampai C6 dan C8 sampai C9 sesuai. C7 (preset): pemilik belum punya preset buatan versi sebelumnya,
+  jadi diuji dengan menyimpan preset di versi baru lalu memuatnya kembali (hasil sesuai); muat preset lama sudah
+  diuji di tes otomatis, bukan di komputer pemilik. Commit `fc30e7a`, tag `v0.3.0`. Temuan: pada jendela
+  1080 x 700 bagian bawah preview tertutup galeri; terjadi juga di komputer pemilik (tangkapan layar dikirim).
+  Keputusan pemilik 2026-12-15: masuk backlog (bagian 7), tidak ada CP4.1.
+- 2026-12-15, CP5 (versi 0.4.0; cakupan CP tidak berubah): (1) Keputusan pemilik: **kedua** cara ukuran pengisi
+  disediakan sebagai pembanding (`random`: acak antara terkecil dan terbesar; `depth`: besar di dalam goresan,
+  mengecil di dekat tepi); aksen merah dua bentuk yang bisa dipilih terpisah (`--fill-accent` untuk sebagian
+  pengisi, `--outline-accent` untuk garis tepi huruf besar), keduanya mati secara bawaan; temuan tata letak
+  1080 x 700 masuk backlog. (2) Cara kerja (modul baru `agje/glyphfill.py`, tanpa dependensi baru): huruf besar
+  digambar dengan sisi terpanjang 0,80 x kanvas tepat di tengah; wilayah isi = bentuk huruf diperkecil 2 px
+  (jarak dari tepi, sekaligus tempat garis aksen); peta kedalaman dihitung dengan erosi 3x3 berulang (numpy, tanpa
+  scipy). Kandidat titik acak di dalam wilayah isi diurutkan dari ukuran terbesar ke terkecil, lalu tiap huruf
+  ditempatkan hanya bila **seluruh tintanya** berada di wilayah isi dan tidak menyentuh tinta pengisi lain
+  (jarak 1 px). Pengujian per piksel, bukan perkiraan lingkaran. Seluruh bentuk huruf juga diberi bayangan sangat
+  redup (10% warna pengisi) supaya bentuknya tetap terbaca di sela pengisi. (3) Huruf besar acak: dari ketiga
+  jenis huruf, dicoba sampai 40 kali untuk mendapat huruf yang minimal 8% luasnya cukup tebal bagi pengisi
+  terkecil (jika tidak ada, dipakai yang tertebal). Huruf yang dipilih pemilik tidak disaring; huruf yang tidak ada
+  di font ditolak dengan pesan jelas. (4) Zona aman memakai jangkauan huruf besar yang dihitung dari piksel
+  bentuknya (bukan dari kotaknya); karena itu huruf lebar seperti 和 mengecil sedikit pada zona bulat.
+  (5) Preset: enam bidang baru (`big_char`, `fill_size`, `fill_max`, `fill_attempts`, `fill_accent`,
+  `outline_accent`) dengan nilai bawaan; versi preset tetap 1. Konsekuensi yang diterima: program lama yang
+  membuka preset baru mengabaikan bidang itu. (6) GUI: pilihan "Isi huruf" dan kotak "Opsi isi huruf"; `check.py`
+  kini juga merender glyphfill. Tidak ada perubahan dependensi, format data, atau profil release.
+  Ukuran: sekitar 260 baris kode efektif (perkiraan 350): 156 di `glyphfill.py` dan sekitar 103 tambahan di
+  `core.py`, `cli.py`, `gui.py`; tes baru 192 baris. Diukur di sandbox (pengaturan bawaan, seed 2): 1,7 sampai 2,4
+  detik per gambar, 484 sampai 971 pengisi (huruf besar 愛, ほ, ア, dan acak, kedua mode). Diuji di sandbox Linux
+  (Python 3.12.3, ruff 0.17.7, Pillow 13.0.0, Noto CJK): `check.py`; 19 tes glyphfill (operasi bentuk, huruf besar
+  di tengah dan berukuran 0,80, pengisi tidak keluar dari bentuk, pengisi tidak saling menimpa, bentuk terbaca,
+  seed sama hasil sama, aksen, zona aman bulat, validasi, preset lama dan roundtrip, CLI roundtrip); uji mutasi:
+  menghapus pemeriksaan bentuk, menghapus pencatatan jangkauan, dan menghapus pemeriksaan tumpang tindih
+  masing-masing ditangkap tes (mutasi terakhir awalnya lolos, lalu ditambah tes `paste`); hasil mata dan vortex
+  **identik bit-demi-bit** dengan v0.3.0 pada 4 kasus (SHA-256 sebelum dan sesudah); GUI sungguhan di layar virtual
+  (Xvfb): pilih Isi huruf, buat preview, simpan dan muat preset, galeri 6 variasi, batalkan, dan huruf yang tidak
+  ada di font menampilkan dialog galat. BELUM diuji: workflow CI di GitHub (Python 3.10 dan 3.13), Python 3.10
+  sungguhan, tampilan dan font sistem di komputer pemilik (Windows), kecepatan di komputer pemilik, dan
+  `check.py` di Windows/macOS; itulah yang diverifikasi pemilik.
 
 ## 11. Glosarium singkat
 
