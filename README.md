@@ -111,6 +111,10 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 
 Khusus `eye`: `--ornaments none|rings|full`, `--density`, `--orb-count`, `--bg-chars`.
 Khusus `vortex`: `--arms`, `--twist`, `--gap`, `--outer-radius`, `--upright`, `--core-char`.
+Mode mengikuti goresan: `--fill-mode stroke`, `--stroke-layout single|lanes`, `--stroke-orient rotate|upright`,
+`--skeleton a|b` (B butuh `pip install -r requirements-extra.txt`). Di mode ini `--fill-attempts` tidak dipakai,
+dan `--fill-max` hanya memengaruhi susunan lajur.
+
 Khusus `glyphfill`: `--big-char` (satu huruf; kosong = acak), `--fill-size random|depth`, `--fill-max` (px),
 `--fill-attempts` (kepadatan), `--fill-accent PORSI` (0 sampai 0,5), `--outline-accent`. Ukuran pengisi
 terkecil memakai `--min-size` (0 = 6 px).

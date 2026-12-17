@@ -8,7 +8,9 @@ import shlex
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .core import SAFE_ZONES, Options, render
-from .glyphfill import FILL_SIZES
+from .glyphfill import FILL_MODES, FILL_SIZES
+from .skeleton import BACKENDS
+from .strokefill import STROKE_LAYOUTS, STROKE_ORIENTS
 from .themes import COLOR_KEYS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 
@@ -66,6 +68,9 @@ def to_cli(o, out=None):
             a += ["--fill-accent", f"{o.fill_accent:g}"]
         if o.outline_accent:
             a.append("--outline-accent")
+        if o.fill_mode == "stroke":
+            a += ["--fill-mode", "stroke", "--stroke-layout", o.stroke_layout]
+            a += ["--stroke-orient", o.stroke_orient, "--skeleton", o.skeleton]
     else:
         a += [
             "--arms",
@@ -183,6 +188,11 @@ def build_parser():
     pg.add_argument("--fill-accent", type=float, metavar="PORSI", help="porsi pengisi berwarna aksen, 0 sampai 0,5")
     pg.add_argument("--outline-accent", action="store_true", help="garis tepi huruf besar berwarna aksen")
 
+    pg.add_argument("--fill-mode", choices=FILL_MODES, help="area: sebar acak (bawaan); stroke: ikuti goresan")
+    pg.add_argument("--stroke-layout", choices=STROKE_LAYOUTS, help="single: satu deret; lanes: beberapa lajur")
+    pg.add_argument("--stroke-orient", choices=STROKE_ORIENTS, help="rotate: ikut arah goresan; upright: tegak")
+    pg.add_argument("--skeleton", choices=BACKENDS, help="penipisan: a (bawaan) atau b (butuh scikit-image)")
+
     pf = sub.add_parser("fonts", help="daftar font Jepang yang terdeteksi", **sk)
     pf.add_argument("--search", help="filter nama")
     pf.add_argument("--rescan", action="store_true", help="abaikan cache, pindai ulang")
@@ -258,6 +268,10 @@ def options_from_args(args, mode):
         "fill_max",
         "fill_attempts",
         "fill_accent",
+        "fill_mode",
+        "stroke_layout",
+        "stroke_orient",
+        "skeleton",
     ]
     mapping = {"kanji": "kanji_set"}
     for k, v in ns.items():

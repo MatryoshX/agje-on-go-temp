@@ -13,12 +13,13 @@ permissions:
 
 jobs:
   check:
-    name: Lint dan tes (Python ${{ matrix.python }})
+    name: Lint dan tes (Python ${{ matrix.python }}, ekstra ${{ matrix.extra }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python: ["3.10", "3.13"]
+        extra: ["tanpa", "dengan"]
     steps:
       - uses: actions/checkout@v7
 
@@ -29,6 +30,7 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
+            requirements-extra.txt
 
       # Tes render butuh minimal satu font Jepang; tanpa ini tes tersebut dilewati.
       - name: Pasang font Jepang
@@ -36,6 +38,10 @@ jobs:
 
       - name: Pasang dependensi
         run: python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Pasang ekstra (backend B)
+        if: matrix.extra == 'dengan'
+        run: python -m pip install -r requirements-extra.txt
 
       - name: Pemeriksaan (format, lint, tes, versi)
         run: python scripts/check.py

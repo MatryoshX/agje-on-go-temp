@@ -112,8 +112,8 @@ file font di repo.
 | CP3 | Selesai dengan temuan (A4 dan A6: CI merah di Python 3.9, diperbaiki di CP3.1) | v0.2.1 | 2026-12-11 |
 | CP3.1 | Selesai (B1 sampai B5 sesuai) | v0.2.2 | 2026-12-11 |
 | CP4 | Selesai (diverifikasi pemilik di Windows; C0 sampai C6 dan C8 sampai C9 sesuai, C7 diuji dengan preset buatan versi baru) | v0.3.0 | 2026-12-14 |
-| CP5 | Paket dikirim 2026-12-15, menunggu verifikasi pemilik | - | - |
-| CP6 | Direncanakan | - | - |
+| CP5 | Selesai (check.py OK, D1 sampai D12 sesuai; pratinjau sekitar 4 sampai 5 detik) | v0.4.0 | 2026-12-17 |
+| CP6 | Paket dikirim 2026-12-17, menunggu verifikasi pemilik | - | - |
 | CP7 | Direncanakan | - | - |
 | CP8 | Direncanakan | - | - |
 | CP9 | Direncanakan | - | - |
@@ -247,6 +247,13 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   ada di font menampilkan dialog galat. BELUM diuji: workflow CI di GitHub (Python 3.10 dan 3.13), Python 3.10
   sungguhan, tampilan dan font sistem di komputer pemilik (Windows), kecepatan di komputer pemilik, dan
   `check.py` di Windows/macOS; itulah yang diverifikasi pemilik.
+
+- 2026-12-17, CP6 (versi 0.5.0; cakupan CP tidak berubah): (1) Keputusan pemilik: susunan satu deret **dan**
+  lajur sebagai pilihan; arah berputar **dan** tegak sebagai pilihan; tombol bandingkan A dan B berdampingan.
+  (2) Backend B memakai `skeletonize(method="lee")`, karena metode bawaan scikit-image untuk 2D juga Zhang
+  sehingga tidak bisa jadi pembanding. (3) Pada satu deret, bagian setipis kurang dari separuh tebal khas
+  goresan dilewati (cabang kecil ke sudut huruf). (4) CI: matriks ditambah jalur tanpa dan dengan ekstra.
+  (5) Angka perbandingan dan "belum diuji" ada di `APPLY.md`.
 
 ## 11. Glosarium singkat
 

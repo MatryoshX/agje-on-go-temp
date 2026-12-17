@@ -2,6 +2,7 @@
 
 import math
 import random
+import time
 from dataclasses import dataclass, field, fields
 
 import numpy as np
@@ -69,6 +70,11 @@ class Options:
     fill_attempts: int = 40000  # jumlah percobaan penempatan; makin besar makin padat dan lambat
     fill_accent: float = 0.0  # porsi pengisi berwarna aksen (0 sampai 0,5)
     outline_accent: bool = False  # garis tepi huruf besar berwarna aksen
+    # glyphfill (CP6): mengikuti goresan
+    fill_mode: str = "area"  # "area" | "stroke"
+    stroke_layout: str = "single"  # "single" | "lanes"
+    stroke_orient: str = "rotate"  # "rotate" | "upright"
+    skeleton: str = "a"  # backend penipisan: "a" (sendiri) | "b" (scikit-image)
 
     def copy(self):
         return Options.from_dict(self.to_dict())
@@ -455,8 +461,8 @@ def render_vortex(opts, theme, picker, get_font, rng, prog, ext):
 
 
 # --------------------------------------------------------------------------
-def render(opts, progress=None, cancel=None):
-    """Render satu gambar 1024x1024. progress(frac, pesan); cancel: threading.Event."""
+def render(opts, progress=None, cancel=None, stats=None):
+    """Render satu gambar 1024x1024. progress(frac, pesan); cancel: threading.Event; stats: dict diisi mode goresan."""
     validate_safe_zone(opts)
     prog = _Progress(progress, cancel)
     rng = random.Random(opts.seed)
@@ -473,7 +479,7 @@ def render(opts, progress=None, cancel=None):
         img = render_vortex(opts, theme, picker, get_font, rng, prog, ext)
     elif opts.mode == "glyphfill":
         validate_glyphfill(opts)
-        img = render_glyphfill(opts, theme, picker, get_font, rng, prog, ext, allowed, S)
+        img = render_glyphfill(opts, theme, picker, get_font, rng, prog, ext, allowed, S, stats)
     else:
         raise ValueError(f"Mode tidak dikenal: {opts.mode}")
 
@@ -485,3 +491,22 @@ def render(opts, progress=None, cancel=None):
         img = img.convert("RGBA")
         img.putalpha(mask)
     return img
+
+
+def compare_backends(opts, progress=None, cancel=None):
+    """Render gambar yang sama dengan backend A lalu B. Kembalikan [(backend, gambar, stats), ...]."""
+    results = []
+    for i, backend in enumerate(("a", "b")):
+        o = opts.copy()
+        o.mode, o.fill_mode, o.skeleton = "glyphfill", "stroke", backend
+        stats = {}
+
+        def step(frac, msg, i=i, backend=backend):
+            if progress:
+                progress((i + frac) / 2, f"Backend {backend.upper()}: {msg}")
+
+        start = time.perf_counter()
+        img = render(o, progress=step, cancel=cancel, stats=stats)
+        stats["total_seconds"] = time.perf_counter() - start
+        results.append((backend, img, stats))
+    return results

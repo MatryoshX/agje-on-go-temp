@@ -3,6 +3,13 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.5.0 (2026-12-17)
+
+- `glyphfill` mendapat mode mengikuti goresan (`--fill-mode stroke`): satu deret atau beberapa lajur (`--stroke-layout`), huruf berputar atau tegak (`--stroke-orient`).
+- Garis tengah dicari dengan backend A (algoritma Zhang-Suen sendiri) atau B (`scikit-image`, metode Lee; opsional lewat `requirements-extra.txt`).
+- GUI: tombol "Bandingkan A dan B" menampilkan kedua hasil berdampingan beserta waktu dan jumlah karakter.
+- Preset: empat bidang baru dengan nilai bawaan; preset lama tetap terbaca. Mode isi area tidak berubah.
+
 ## 0.4.0 (2026-12-15)
 
 - Bentuk baru `glyphfill` (`python nirmana.py glyphfill`; di GUI: pilihan "Isi huruf"): satu huruf besar (hiragana, katakana, atau kanji; dipilih lewat `--big-char` atau acak) menjadi cetakan, dan goresannya diisi huruf kecil tanpa saling menimpa dan tanpa keluar dari bentuk huruf.

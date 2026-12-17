@@ -13,12 +13,20 @@ from PIL import Image, ImageDraw, ImageTk
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .cli import load_preset, save_preset, to_cli
-from .core import SAFE_DEFAULT_MARGIN, Cancelled, Options, S, render, safe_zone_px
+from .core import SAFE_DEFAULT_MARGIN, Cancelled, Options, S, compare_backends, render, safe_zone_px
+from .skeleton import INSTALL_HINT, has_skimage
 from .themes import COLOR_FIELDS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 PREVIEW = 460
 THUMB = 118
 N_VARIANTS = 6
+STROKE_LABELS = {
+    "fill_mode": ("Cara mengisi", {"area": "Isi area (acak)", "stroke": "Ikuti goresan"}),
+    "stroke_layout": ("Susunan", {"single": "Satu deret", "lanes": "Beberapa lajur"}),
+    "stroke_orient": ("Arah huruf", {"rotate": "Ikut arah goresan", "upright": "Selalu tegak"}),
+    "skeleton": ("Penipisan", {"a": "A (bawaan)", "b": "B (scikit-image)"}),
+}
+COMPARE = 430
 SAMPLE_TEXT = "あいう アイウ 漢字 峠 渦"
 FILL_SIZE_LABELS = {"random": "Acak (terkecil sampai terbesar)", "depth": "Menurut kedalaman goresan"}
 
@@ -146,6 +154,7 @@ class App(tk.Tk):
         V.fill_attempts = tk.IntVar(value=d.fill_attempts)
         V.fill_accent = tk.DoubleVar(value=d.fill_accent * 100)  # persen di GUI, porsi 0..1 di Options
         V.outline_accent = tk.BooleanVar(value=d.outline_accent)
+        V.stroke_vars = {k: tk.StringVar(value=labels[getattr(d, k)]) for k, (_, labels) in STROKE_LABELS.items()}
         V.use_hira = tk.BooleanVar(value=True)
         V.use_kata = tk.BooleanVar(value=True)
         V.use_kanji = tk.BooleanVar(value=True)
@@ -184,6 +193,7 @@ class App(tk.Tk):
             V.fill_attempts,
             V.fill_accent,
             V.outline_accent,
+            *V.stroke_vars.values(),
             V.use_hira,
             V.use_kata,
             V.use_kanji,
@@ -218,9 +228,12 @@ class App(tk.Tk):
         nb.add(self.tab_design, text=" Desain ")
         nb.add(self.tab_font, text=" Font & Karakter ")
         nb.add(self.tab_color, text=" Warna ")
+        self.tab_stroke = ttk.Frame(nb, padding=8)
+        nb.add(self.tab_stroke, text=" Goresan ")
         self._build_design()
         self._build_font()
         self._build_color()
+        self._build_stroke(self.tab_stroke)
         self._build_right(right)
         pr = ttk.Frame(left)
         pr.pack(fill="x", pady=(6, 0))
@@ -319,6 +332,20 @@ class App(tk.Tk):
         ttk.Label(self.glyph_box, text="Terkecil: slider 'Karakter terkecil' (0 = 6 px).", foreground="gray").pack(
             anchor="w"
         )
+
+    def _build_stroke(self, f):
+        ttk.Label(f, text="Berlaku untuk desain 'Isi huruf'.", foreground="gray").pack(anchor="w", pady=(0, 6))
+        for key, (title, labels) in STROKE_LABELS.items():
+            r = ttk.Frame(f)
+            r.pack(fill="x", pady=2)
+            ttk.Label(r, text=f"{title}:", width=13).pack(side="left")
+            ttk.Combobox(
+                r, textvariable=self.stroke_vars[key], values=list(labels.values()), width=22, state="readonly"
+            ).pack(side="left")
+        self.btn_cmp = ttk.Button(f, text="Bandingkan A dan B", command=self.compare)
+        self.btn_cmp.pack(anchor="w", pady=8)
+        note = "Di mode goresan, 'Percobaan' tidak dipakai; 'Pengisi terbesar' hanya untuk lajur."
+        ttk.Label(f, text=note, foreground="gray", wraplength=360).pack(anchor="w")
 
     def _build_font(self):
         f = self.tab_font
@@ -646,6 +673,9 @@ class App(tk.Tk):
         o.fill_attempts = int(self.fill_attempts.get())
         o.fill_accent = float(self.fill_accent.get()) / 100.0
         o.outline_accent = self.outline_accent.get()
+        for key, (_, labels) in STROKE_LABELS.items():
+            chosen = self.stroke_vars[key].get()
+            setattr(o, key, next(k for k, v in labels.items() if v == chosen))
         return o
 
     def apply_options(self, o):
@@ -687,6 +717,8 @@ class App(tk.Tk):
             self.fill_attempts.set(o.fill_attempts)
             self.fill_accent.set(round(o.fill_accent * 100))
             self.outline_accent.set(o.outline_accent)
+            for key, (_, labels) in STROKE_LABELS.items():
+                self.stroke_vars[key].set(labels.get(getattr(o, key), next(iter(labels.values()))))
         finally:
             self._building = False
         self._on_mode()
@@ -699,6 +731,7 @@ class App(tk.Tk):
         self.busy = busy
         self.btn_gen.config(state="disabled" if busy else "normal")
         self.btn_var.config(state="disabled" if busy else "normal")
+        self.btn_cmp.config(state="disabled" if busy else "normal")
         self.btn_cancel.config(state="normal" if busy else "disabled")
 
     def _progress_cb(self, frac, msg):
@@ -767,6 +800,44 @@ class App(tk.Tk):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def compare(self):
+        """Render dengan backend A dan B, lalu tampilkan berdampingan di jendela baru."""
+        if self.busy:
+            return
+        if not has_skimage():
+            messagebox.showinfo("scikit-image belum terpasang", f"Backend B bersifat opsional. Pasang: {INSTALL_HINT}")
+            return
+        try:
+            o = self.collect()
+        except tk.TclError:
+            messagebox.showerror("Input tidak valid", "Ada kolom angka yang kosong atau salah.")
+            return
+        self.cancel.clear()
+        self._set_busy(True)
+
+        def work():
+            try:
+                self.q.put(("compared", compare_backends(o, progress=self._progress_cb, cancel=self.cancel)))
+            except Cancelled:
+                self.q.put(("cancelled",))
+            except Exception as e:
+                self.q.put(("error", str(e)))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _show_comparison(self, results):
+        win = tk.Toplevel(self)
+        win.title("Perbandingan backend A dan B")
+        win.photos = []
+        for col, (backend, img, st) in enumerate(results):
+            win.photos.append(ImageTk.PhotoImage(self._flatten(img, COMPARE)))
+            tk.Label(win, image=win.photos[-1], bd=0).grid(row=0, column=col, padx=4, pady=4)
+            text = (
+                f"Backend {backend.upper()}: penipisan {st['skeleton_seconds']:.2f} dtk, total {st['total_seconds']:.1f} dtk\n"
+                f"garis tengah {st['skeleton_px']} px, {st['paths']} jalur, {st['placed']} karakter"
+            )
+            ttk.Label(win, text=text, justify="center").grid(row=1, column=col, pady=(0, 8))
+
     def _cancel(self):
         self.cancel.set()
         self._set_status("Membatalkan...")
@@ -832,6 +903,9 @@ class App(tk.Tk):
                         self._show(img, o)
                 elif kind == "variants_done":
                     self._finish("Variasi selesai. Klik salah satu untuk memakainya.")
+                elif kind == "compared":
+                    self._show_comparison(msg[1])
+                    self._finish("Perbandingan selesai. Pilih backend di 'Penipisan' untuk memakainya.")
                 elif kind == "cancelled":
                     self._finish("Dibatalkan.")
                 elif kind == "error":
