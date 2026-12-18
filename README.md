@@ -1,7 +1,7 @@
 # Avatar Generator: Japan Edition
 
 Generator profile picture bergaya **nirmana** dari karakter Jepang (hiragana,
-katakana, kanji). Hasil **1024×1024 px**, bisa dipotong bulat (PNG transparan).
+katakana, kanji). Hasil **1024×1024 px**, bisa dipotong bulat atau berlatar transparan, dan disimpan dalam ukuran 1024, 512, atau 400 px.
 Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ![GUI](docs/gui.png)
@@ -65,6 +65,8 @@ python gui.py
 1. Tab **Desain**: pilih Mata, Vortex, atau Isi huruf, atur seed dan opsi desain.
    Kotak **Zona aman**: pilih Persegi atau Bulat (margin bawaan 8% dan 6%, bisa diubah).
    Garis panduan di preview: biru = batas potong bulat, kuning = zona aman (tidak ikut tersimpan).
+   Kotak **Ekspor**: centang **Latar transparan** (render dua kali, lebih lambat) dan pilih ukuran simpan.
+   **Simpan PNG...** menulis satu ukuran; **Semua ukuran...** menulis ketiganya (`NAMA_1024.png`, `_512`, `_400`).
 2. Tab **Font & Karakter**: pilih font dari daftar (kolom cari tersedia), atur karakter.
 3. Tab **Warna**: pilih preset atau ubah warna satu per satu.
 4. **Buat preview** (mode mata butuh beberapa detik; ada tombol Batalkan).
@@ -105,6 +107,9 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 | `--weights 1,1,2` | Proporsi hiragana, katakana, kanji |
 | `--extra-chars TEKS` | Karakter tambahan |
 | `--circle` | Potong bulat, PNG transparan |
+| `--transparent` | Latar transparan (render dua kali, sekitar dua kali lebih lama); boleh bersama `--circle` |
+| `--size 1024\|512\|400` | Sisi PNG hasil (bawaan 1024); diperkecil dari render 1024 |
+| `--all-sizes` | Simpan ketiga ukuran sekaligus: `NAMA_1024.png`, `NAMA_512.png`, `NAMA_400.png` |
 | `--safe-zone square\|circle` | Zona aman: perkecil isi agar tidak melewati zona persegi atau bulat (bawaan: mati) |
 | `--safe-margin PERSEN` | Margin zona aman dari tiap tepi, persen sisi kanvas (bawaan 8 untuk `square`, 6 untuk `circle`; 0 sampai 30) |
 | `--preset FILE` | Muat pengaturan dari preset JSON buatan GUI |
@@ -175,6 +180,8 @@ Asal data kanji dan catatan font: [docs/DATA.md](docs/DATA.md). Panduan upload d
 - **Daftar font kosong / "Font Jepang tidak ketemu":** pasang font Jepang atau taruh di `fonts/`.
 - **Kanji tertentu tidak muncul:** font belum mencakupnya (lihat persentase di daftar font).
 - **Zona aman membuat gambar lebih kecil:** memang begitu; isi dikecilkan sekitar pusat sampai muat. Kecilkan margin atau matikan zona aman bila tidak perlu. Pada desain bawaan skalanya sekitar 0,85 sampai 0,89, jadi karakter ikut mengecil dengan perbandingan yang sama.
+- **Latar transparan terasa lambat:** dua kali render (latar hitam dan putih); nyalakan hanya saat menyimpan, atau pakai vortex untuk eksplorasi.
+- **Tepi transparan di aplikasi lain tampak berpinggiran:** itu dari aplikasinya; berkas menyimpan alfa asli (tidak terkali). Coba tempel di latar berbeda untuk memeriksa.
 - **Preview mata lambat:** turunkan **Kepadatan** atau pakai vortex untuk eksplorasi cepat.
 
 ## Lisensi

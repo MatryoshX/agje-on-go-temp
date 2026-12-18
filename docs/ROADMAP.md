@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.2 | 2026-12-14 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.3 | 2026-12-18 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -113,8 +113,8 @@ file font di repo.
 | CP3.1 | Selesai (B1 sampai B5 sesuai) | v0.2.2 | 2026-12-11 |
 | CP4 | Selesai (diverifikasi pemilik di Windows; C0 sampai C6 dan C8 sampai C9 sesuai, C7 diuji dengan preset buatan versi baru) | v0.3.0 | 2026-12-14 |
 | CP5 | Selesai (check.py OK, D1 sampai D12 sesuai; pratinjau sekitar 4 sampai 5 detik) | v0.4.0 | 2026-12-17 |
-| CP6 | Paket dikirim 2026-12-17, menunggu verifikasi pemilik | - | - |
-| CP7 | Direncanakan | - | - |
+| CP6 | Selesai (check.py OK, E1 sampai E9 sesuai, E10 empat job CI hijau) | v0.5.0 | 2026-12-17 |
+| CP7 | Paket dikirim 2026-12-18, menunggu verifikasi pemilik | - | - |
 | CP8 | Direncanakan | - | - |
 | CP9 | Direncanakan | - | - |
 | CP10 | Direncanakan | - | - |
@@ -255,11 +255,50 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   goresan dilewati (cabang kecil ke sudut huruf). (4) CI: matriks ditambah jalur tanpa dan dengan ekstra.
   (5) Angka perbandingan dan "belum diuji" ada di `APPLY.md`.
 
+- 2026-12-18, verifikasi CP6: `check.py` semua `[OK]`, E1 sampai E9 sesuai, E10 keempat job CI hijau; commit `e751bbc`,
+  tag `v0.5.0` sudah di remote (dicek lewat `git ls-remote`). Catatan: `git status` lokal menampilkan "upstream is
+  gone" karena referensi `origin/main` di komputer pemilik basi; cukup `git fetch origin` dan `git branch -u origin/main`.
+- 2026-12-18, CP7 (versi 0.6.0; cakupan CP tidak berubah): (1) Keputusan pemilik: latar transparan dengan **render dua
+  kali** (latar hitam dan putih) dan alfa eksak, bukan membuang warna latar dengan ambang; ukuran disimpan **satu per
+  simpan** (1024, 512, atau 400) **ditambah** tombol "Semua ukuran" (tiga berkas sekaligus). (2) Cara kerja: piksel =
+  a*C + (1-a)*latar, jadi selisih render latar-putih dan latar-hitam = (1-a)*255; alfa = 1 - selisih/255 dan warna asli
+  = piksel-latar-hitam / alfa (modul baru `agje/export.py`). Kedua render memakai seed dan pengaturan yang sama;
+  hanya `theme.bg` yang berbeda. Zona aman (perkecilan) dan potong bulat dipasang **sesudah** alfa dihitung, karena
+  perkecilan 8-bit yang terpotong di 0 dan 255 merusak selisih hitam-putih di tepi huruf; potong bulat mengalikan alfa
+  dengan topeng bulat, jadi boleh bersama transparan. (3) Ukuran: `render()` tetap selalu 1024 (preview, galeri,
+  garis panduan tidak berubah); ukuran lain didapat dengan memperkecil hasil 1024 (LANCZOS, tanpa render ulang;
+  Pillow memperkecil RGBA secara alfa-terkali, dijaga tes). Ketiga ukuran dari "Semua ukuran" berasal dari satu
+  render yang sama. (4) CLI: `--transparent`, `--size 1024|512|400`, `--all-sizes` (menulis `NAMA_1024.png`,
+  `NAMA_512.png`, `NAMA_400.png`; `--out` sebagai nama dasar). GUI: kotak "Ekspor" (latar transparan, ukuran simpan),
+  tombol "Semua ukuran..." (bertanya dulu bila berkas sudah ada), tombol "Salin perintah CLI" dipersingkat menjadi
+  "Salin CLI" agar bar tombol muat di 1080 px. Ganti ukuran tidak memicu render ulang. (5) Preset: dua bidang baru
+  (`transparent`, `export_size`) dengan nilai bawaan; versi preset tetap 1. Konsekuensi yang diterima: program lama yang
+  membuka preset baru mengabaikan bidang itu. (6) Batas yang diketahui: (a) transparan sekitar 2 kali lebih lambat
+  (diukur di sandbox, pengaturan bawaan, seed 2, termasuk waktu mulai Python: mata 7,9 menjadi 18,3 dtk; vortex 0,9
+  menjadi 1,7; isi huruf 2,7 menjadi 5,0); (b) ditempel di latar aslinya, hasil transparan sama dengan render biasa
+  dengan selisih paling banyak 2 tingkat warna (tanpa zona aman); dengan zona aman selisih sampai sekitar 20 tingkat
+  pada piksel tepi huruf (rata-rata sekitar 0,3), karena render biasa memperkecil dengan LANCZOS 8-bit yang terpotong;
+  (c) vortex pada tema berlatar terang: selisih sampai 8 tingkat, karena warna tinta dicampur menuju warna latar
+  dengan kecerahan yang bisa lebih dari 1 lalu terpotong di 255 (di tema gelap bawaan paling banyak 2).
+  Tidak ada perubahan dependensi atau profil build.
+  Ukuran: sekitar 150 baris kode efektif (perkiraan 200): 32 di `export.py`, sisanya di `core.py`, `cli.py`, `gui.py`;
+  tes baru 246 baris. Diuji di sandbox Linux (Python 3.12.3, ruff 0.17.7, Pillow 13.0.0, Noto CJK): `check.py`
+  semua `[OK]` (termasuk uji ekspor transparan baru); 69 tes lulus (19 baru); hasil tanpa opsi baru **identik
+  bit-demi-bit** dengan v0.5.0 pada 4 kasus (SHA-256 sebelum dan sesudah); uji mutasi 5 kerusakan sengaja (alfa selalu
+  buram, topeng bulat dilepas, zona aman dilepas, validasi ukuran dilepas: semuanya ditangkap tes; satu lagi, resize
+  RGBA tanpa alfa-terkali, ternyata setara karena Pillow melakukannya sendiri, sehingga kode berlebih itu dihapus);
+  GUI sungguhan di layar virtual (Xvfb) pada 1080 x 700: tombol tidak terpotong, render transparan dan bulat,
+  simpan satu ukuran, semua ukuran, konfirmasi timpa (tolak dan setuju), salin CLI, simpan dan muat preset, galeri 6
+  variasi. BELUM diuji: workflow CI di GitHub, Python 3.10 sungguhan, GUI dan font sistem di komputer pemilik
+  (Windows), tampilan PNG transparan di aplikasi lain (Paint, Photos, browser, platform foto profil), dan
+  `check.py` di Windows/macOS; itulah yang diverifikasi pemilik.
+
 ## 11. Glosarium singkat
 
 - **CP (checkpoint):** satu tahap pekerjaan dengan paket, commit, dan kriteria "selesai bila" sendiri.
 - **Nirmana:** karya rupa dua dimensi yang disusun dari unsur dasar (titik, garis, bidang) dengan prinsip komposisi.
 - **Joyo, jinmeiyo, kokuji:** kanji untuk penggunaan umum (daftar resmi), kanji khusus untuk nama, dan kanji ciptaan Jepang.
 - **CI:** pemeriksaan otomatis di server (GitHub Actions) setiap kali ada push atau pull request.
+- **Alfa (kanal alfa):** satu angka per piksel (0 sampai 255) yang menyatakan seberapa buram piksel itu; 0 berarti tembus penuh.
 - **Penipisan (skeletonize):** proses menyusutkan bentuk huruf yang tebal menjadi garis tengah selebar satu piksel, sehingga arah goresan dapat diikuti.
 - **Lint dan format:** pemeriksaan gaya dan kesalahan umum kode, dan perapian tampilan kode secara otomatis.

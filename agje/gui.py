@@ -14,6 +14,7 @@ from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .cli import load_preset, save_preset, to_cli
 from .core import SAFE_DEFAULT_MARGIN, Cancelled, Options, S, compare_backends, render, safe_zone_px
+from .export import EXPORT_SIZES, save_all, save_png, sized_paths
 from .skeleton import INSTALL_HINT, has_skimage
 from .themes import COLOR_FIELDS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
@@ -134,6 +135,8 @@ class App(tk.Tk):
         V.mode = tk.StringVar(value="eye")
         V.seed = tk.IntVar(value=d.seed)
         V.circle = tk.BooleanVar(value=d.circle)
+        V.transparent = tk.BooleanVar(value=d.transparent)
+        V.export_size = tk.StringVar(value=str(d.export_size))  # tidak memicu render ulang: hanya saat menyimpan
         V.min_size = tk.IntVar(value=d.min_size)
         V.safe_zone = tk.StringVar(value=d.safe_zone)
         V.safe_margin = tk.DoubleVar(value=SAFE_DEFAULT_MARGIN["square"])
@@ -174,6 +177,7 @@ class App(tk.Tk):
             V.mode,
             V.seed,
             V.circle,
+            V.transparent,
             V.min_size,
             V.safe_zone,
             V.safe_margin,
@@ -262,6 +266,17 @@ class App(tk.Tk):
         ttk.Button(row, text="Acak seed", command=self._random_seed).pack(side="left")
 
         ttk.Checkbutton(f, text="Potong bulat (PNG transparan)", variable=self.circle).pack(anchor="w", pady=(8, 0))
+        eb = ttk.LabelFrame(f, text="Ekspor", padding=8)
+        eb.pack(fill="x", pady=(8, 0))
+        ttk.Checkbutton(eb, text="Latar transparan (render dua kali, lebih lambat)", variable=self.transparent).pack(
+            anchor="w"
+        )
+        er = ttk.Frame(eb)
+        er.pack(fill="x", pady=(4, 0))
+        ttk.Label(er, text="Ukuran saat disimpan (px):").pack(side="left")
+        ttk.Combobox(
+            er, textvariable=self.export_size, values=[str(n) for n in EXPORT_SIZES], width=6, state="readonly"
+        ).pack(side="left", padx=6)
         zb = ttk.LabelFrame(f, text="Zona aman (isi tidak terpotong)", padding=8)
         zb.pack(fill="x", pady=(8, 0))
         r = ttk.Frame(zb)
@@ -455,7 +470,8 @@ class App(tk.Tk):
         self.btn_cancel.pack(side="left", padx=4)
         ttk.Checkbutton(bar, text="Auto-preview", variable=self.auto).pack(side="left", padx=8)
         ttk.Button(bar, text="Simpan PNG...", command=self.save_png).pack(side="right")
-        ttk.Button(bar, text="Salin perintah CLI", command=self.copy_cli).pack(side="right", padx=4)
+        ttk.Button(bar, text="Semua ukuran...", command=self.save_all_sizes).pack(side="right", padx=4)
+        ttk.Button(bar, text="Salin CLI", command=self.copy_cli).pack(side="right")
         gal = ttk.LabelFrame(right, text="Galeri variasi (klik untuk memakai)", padding=6)
         gal.grid(row=4, column=0, sticky="ew", pady=(8, 0))
         top = ttk.Frame(gal)
@@ -654,6 +670,8 @@ class App(tk.Tk):
         o.extra_chars = self.extra.get()
         o.theme = self.theme.adjusted(self.hue.get(), self.sat.get(), self.bright.get()).copy()
         o.circle = self.circle.get()
+        o.transparent = self.transparent.get()
+        o.export_size = int(self.export_size.get())
         o.min_size = int(self.min_size.get())
         o.safe_zone = self.safe_zone.get()
         o.safe_margin = float(self.safe_margin.get())
@@ -696,6 +714,8 @@ class App(tk.Tk):
             self.preset.set(o.theme.name if o.theme.name in PRESETS else "")
             self._reset_adjust()
             self.circle.set(o.circle)
+            self.transparent.set(o.transparent)
+            self.export_size.set(str(o.export_size))
             self.min_size.set(o.min_size)
             self.safe_zone.set(o.safe_zone)
             self.safe_margin.set(
@@ -937,14 +957,36 @@ class App(tk.Tk):
         if self.image is None:
             messagebox.showinfo("Belum ada gambar", "Buat preview dulu.")
             return
+        size = int(self.export_size.get())
         p = filedialog.asksaveasfilename(
             defaultextension=".png",
             filetypes=[("PNG", "*.png")],
             initialfile=f"{self.mode.get()}_{self.seed.get()}.png",
         )
         if p:
-            self.image.save(p, optimize=True)
-            self._set_status(f"Tersimpan: {p}")
+            save_png(self.image, p, size)
+            self._set_status(f"Tersimpan ({size} px): {p}")
+
+    def save_all_sizes(self):
+        """Simpan ketiga ukuran dari gambar yang tampil: NAMA_1024.png, NAMA_512.png, NAMA_400.png."""
+        if self.image is None:
+            messagebox.showinfo("Belum ada gambar", "Buat preview dulu.")
+            return
+        p = filedialog.asksaveasfilename(
+            title="Nama dasar berkas (ukuran ditambahkan di belakangnya)",
+            defaultextension=".png",
+            filetypes=[("PNG", "*.png")],
+            initialfile=f"{self.mode.get()}_{self.seed.get()}.png",
+        )
+        if not p:
+            return
+        existing = [q for q in sized_paths(p).values() if os.path.exists(q)]
+        if existing and not messagebox.askyesno(
+            "Timpa berkas?", "Berkas ini sudah ada dan akan ditimpa:\n" + "\n".join(map(os.path.basename, existing))
+        ):
+            return
+        done = save_all(self.image, p)
+        self._set_status("Tersimpan: " + ", ".join(os.path.basename(q) for q in done))
 
     def copy_cli(self):
         cmd = to_cli(self.collect())

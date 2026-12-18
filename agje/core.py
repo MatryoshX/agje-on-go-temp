@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw
 
 from . import fonts as fontlib
 from .charsets import HIRAGANA, KANJI_SETS, KATAKANA
+from .export import alpha_from_pair, validate_size
 from .glyphfill import render_glyphfill, validate_glyphfill
 from .themes import DEFAULT_THEME, Theme, get_theme
 
@@ -47,6 +48,8 @@ class Options:
     theme: Theme = field(default_factory=lambda: get_theme(DEFAULT_THEME))
     # umum
     circle: bool = False
+    transparent: bool = False  # CP7: latar transparan (render dua kali, alfa eksak)
+    export_size: int = 1024  # CP7: sisi PNG saat disimpan; render() selalu 1024, ukuran diterapkan oleh export.save_png
     min_size: int = 0  # 0 = bawaan mode (eye 7, vortex 5)
     # zona aman: isi gambar diperkecil bila perlu agar tidak keluar dari zona
     safe_zone: str = "off"  # "off" | "square" | "circle"
@@ -162,8 +165,13 @@ def fit_to_zone(img, opts, ext):
     n = int(S * scale)
     if scale >= 1.0 or n < 1:
         return img
-    out = Image.new("RGB", (S, S), tuple(opts.theme.bg))
     off = (S - n) // 2
+    # RGBA: kanvas transparan (Pillow memperkecil RGBA secara alfa-terkali, jadi tepi tidak berpinggiran)
+    out = (
+        Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        if img.mode == "RGBA"
+        else Image.new("RGB", (S, S), tuple(opts.theme.bg))
+    )
     out.paste(img.resize((n, n), Image.LANCZOS), (off, off))
     return out
 
@@ -462,8 +470,65 @@ def render_vortex(opts, theme, picker, get_font, rng, prog, ext):
 
 # --------------------------------------------------------------------------
 def render(opts, progress=None, cancel=None, stats=None):
-    """Render satu gambar 1024x1024. progress(frac, pesan); cancel: threading.Event; stats: dict diisi mode goresan."""
+    """Render satu gambar 1024x1024. progress(frac, pesan); cancel: threading.Event; stats: dict diisi mode goresan.
+
+    Dengan `transparent`, gambar dirender dua kali (latar hitam lalu putih; semua yang lain sama) dan alfa
+    dihitung eksak dari selisihnya. Hasilnya RGBA; `circle` tetap boleh dipakai bersamaan.
+    """
+    validate_export(opts)
+    if not opts.transparent:
+        return _render_opaque(opts, progress, cancel, stats)
+
+    def half(i):
+        def step(frac, msg):
+            if progress:
+                progress((i + frac) / 2, "Latar hitam selesai" if i == 0 and msg.startswith("Selesai") else msg)
+
+        return step
+
     validate_safe_zone(opts)
+    passes, ext = [], None
+    for i, bg in enumerate(((0, 0, 0), (255, 255, 255))):
+        o = opts.copy()
+        o.theme.bg = bg
+        img, e = _draw(o, half(i), cancel, stats if i == 0 else None)
+        passes.append(img)
+        ext = ext or e  # jangkauan sama di kedua render (susunan hanya bergantung pada seed)
+    # alfa dihitung pada ukuran penuh; zona aman (perkecilan) dan bulatan baru sesudahnya,
+    # karena perkecilan 8-bit yang terpotong di 0 dan 255 akan merusak selisih hitam-putih di tepi huruf
+    img = fit_to_zone(alpha_from_pair(*passes), opts, ext)
+    if opts.circle:
+        alpha = np.asarray(img.getchannel("A"), np.float32) * np.asarray(_circle_mask(), np.float32) / 255.0
+        img.putalpha(Image.fromarray(np.rint(alpha).astype(np.uint8), "L"))
+    return img
+
+
+def validate_export(opts):
+    """Periksa opsi ekspor (CP7)."""
+    validate_size(opts.export_size)
+    if not isinstance(opts.transparent, bool):
+        raise ValueError("Opsi transparent harus True atau False.")
+
+
+def _circle_mask():
+    mask = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, S - 1, S - 1), fill=255)
+    return mask
+
+
+def _render_opaque(opts, progress=None, cancel=None, stats=None):
+    """Satu render berlatar warna tema (perilaku sebelum CP7)."""
+    validate_safe_zone(opts)
+    img, ext = _draw(opts, progress, cancel, stats)
+    img = fit_to_zone(img, opts, ext)
+    if opts.circle:
+        img = img.convert("RGBA")
+        img.putalpha(_circle_mask())
+    return img
+
+
+def _draw(opts, progress, cancel, stats):
+    """Gambar isi pada latar `opts.theme.bg`, tanpa zona aman dan bulatan. Kembalikan (gambar, Extent)."""
     prog = _Progress(progress, cancel)
     rng = random.Random(opts.seed)
     path, index = (opts.font_path, opts.font_index) if opts.font_path else fontlib.default_font()
@@ -483,14 +548,7 @@ def render(opts, progress=None, cancel=None, stats=None):
     else:
         raise ValueError(f"Mode tidak dikenal: {opts.mode}")
 
-    img = fit_to_zone(img, opts, ext)
-
-    if opts.circle:
-        mask = Image.new("L", (S, S), 0)
-        ImageDraw.Draw(mask).ellipse((0, 0, S - 1, S - 1), fill=255)
-        img = img.convert("RGBA")
-        img.putalpha(mask)
-    return img
+    return img, ext
 
 
 def compare_backends(opts, progress=None, cancel=None):

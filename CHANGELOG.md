@@ -3,6 +3,12 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.6.0 (2026-12-18)
+
+- Ekspor: ukuran PNG 1024, 512, atau 400 px (`--size`; di GUI kotak **Ekspor**) dan tombol **Semua ukuran...** / `--all-sizes` yang menulis `NAMA_1024.png`, `NAMA_512.png`, `NAMA_400.png` dari satu render.
+- Latar transparan tanpa potong bulat (`--transparent`; di GUI kotak **Ekspor**): gambar dirender dua kali (latar hitam dan putih) dan alfa dihitung eksak dari selisihnya, jadi tepi huruf tetap mulus. Sekitar dua kali lebih lama; boleh dipadukan dengan `--circle` dan zona aman.
+- Preset: dua bidang baru (`transparent`, `export_size`) dengan nilai bawaan; preset lama tetap terbaca. Hasil tanpa opsi baru identik dengan 0.5.0.
+
 ## 0.5.0 (2026-12-17)
 
 - `glyphfill` mendapat mode mengikuti goresan (`--fill-mode stroke`): satu deret atau beberapa lajur (`--stroke-layout`), huruf berputar atau tegak (`--stroke-orient`).

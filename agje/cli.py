@@ -8,6 +8,7 @@ import shlex
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .core import SAFE_ZONES, Options, render
+from .export import EXPORT_SIZES, save_all, save_png
 from .glyphfill import FILL_MODES, FILL_SIZES
 from .skeleton import BACKENDS
 from .strokefill import STROKE_LAYOUTS, STROKE_ORIENTS
@@ -43,6 +44,7 @@ def to_cli(o, out=None):
         ("--no-katakana", not o.use_katakana),
         ("--no-kanji", not o.use_kanji),
         ("--circle", o.circle),
+        ("--transparent", o.transparent),
     ):
         if val:
             a.append(flag)
@@ -52,6 +54,8 @@ def to_cli(o, out=None):
         a += ["--extra-chars", o.extra_chars]
     if o.min_size:
         a += ["--min-size", str(o.min_size)]
+    if o.export_size != d.export_size:
+        a += ["--size", str(o.export_size)]
     if o.safe_zone != "off":
         a += ["--safe-zone", o.safe_zone]
         if o.safe_margin is not None:
@@ -130,6 +134,24 @@ def _common(p):
     g.add_argument("--sat", type=float, help="pengali saturasi (1 = tetap)")
     g.add_argument("--bright", type=float, help="pengali kecerahan (1 = tetap)")
     p.add_argument("--circle", action="store_true", help="potong bulat (PNG transparan)")
+    g = p.add_argument_group("ekspor")
+    g.add_argument(
+        "--transparent",
+        action="store_true",
+        help="latar transparan (dirender dua kali, jadi sekitar dua kali lebih lama); boleh bersama --circle",
+    )
+    g.add_argument(
+        "--size",
+        dest="export_size",
+        type=int,
+        choices=EXPORT_SIZES,
+        help="sisi PNG hasil dalam px (bawaan 1024); diperkecil dari render 1024",
+    )
+    g.add_argument(
+        "--all-sizes",
+        action="store_true",
+        help="simpan ketiga ukuran sekaligus: NAMA_1024.png, NAMA_512.png, NAMA_400.png (mengabaikan --size)",
+    )
     g = p.add_argument_group("zona aman")
     g.add_argument(
         "--safe-zone",
@@ -253,6 +275,7 @@ def options_from_args(args, mode):
         "kanji_set",
         "extra_chars",
         "min_size",
+        "export_size",
         "safe_zone",
         "safe_margin",
         "ornaments",
@@ -281,7 +304,7 @@ def options_from_args(args, mode):
     for flag, attr in (("no_hiragana", "use_hiragana"), ("no_katakana", "use_katakana"), ("no_kanji", "use_kanji")):
         if ns.get(flag):
             setattr(o, attr, False)
-    for flag in ("circle", "bg_chars", "upright", "outline_accent"):
+    for flag in ("circle", "transparent", "bg_chars", "upright", "outline_accent"):
         if ns.get(flag):
             setattr(o, flag, True)
     if "weights" in ns:
@@ -333,9 +356,11 @@ def main(argv=None):
         img = render(o, progress=prog)
     except (ValueError, RuntimeError) as e:
         raise SystemExit(f"Gagal: {e}") from None
-    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    img.save(out, optimize=True)
-    print("Tersimpan:", out)
+    if getattr(args, "all_sizes", False):
+        for path in save_all(img, out):
+            print("Tersimpan:", path)
+    else:
+        print("Tersimpan:", save_png(img, out, o.export_size))
 
 
 if __name__ == "__main__":
