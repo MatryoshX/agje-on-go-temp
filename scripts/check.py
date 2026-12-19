@@ -114,7 +114,7 @@ def check_render():
 
 
 def check_export():
-    """Render transparan dengan ukuran 512 lewat CLI: PNG RGBA 512x512 yang punya piksel tembus penuh."""
+    """Render glyphfill bulat dengan ukuran 512 lewat CLI: PNG RGBA 512x512 yang sudutnya tembus penuh."""
     from agje import fonts
 
     try:
@@ -126,13 +126,26 @@ def check_export():
 
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "t.png"
-        cmd = [sys.executable, "nirmana.py", "vortex", "--transparent", "--size", "512", "--out", str(out)]
+        cmd = [
+            sys.executable,
+            "nirmana.py",
+            "glyphfill",
+            "--big-char",
+            "\u611b",
+            "--fill-attempts",
+            "8000",
+            "--circle",
+            "--size",
+            "512",
+            "--out",
+            str(out),
+        ]
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
         ok = proc.returncode == 0 and out.exists()
         if ok:
             with Image.open(out) as im:
                 ok = im.size == (512, 512) and im.mode == "RGBA" and im.getchannel("A").getextrema()[0] == 0
-        report("OK" if ok else "GAGAL", "ekspor transparan 512 px lewat CLI menghasilkan PNG RGBA dengan latar tembus")
+        report("OK" if ok else "GAGAL", "ekspor bulat 512 px lewat CLI menghasilkan PNG RGBA dengan sudut tembus")
         if not ok:
             for line in (proc.stdout + proc.stderr).strip().splitlines()[-10:]:
                 print("        " + line)

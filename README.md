@@ -1,12 +1,12 @@
 # Avatar Generator: Japan Edition
 
 Generator profile picture bergaya **nirmana** dari karakter Jepang (hiragana,
-katakana, kanji). Hasil **1024×1024 px**, bisa dipotong bulat atau berlatar transparan, dan disimpan dalam ukuran 1024, 512, atau 400 px.
+katakana, kanji). Hasil **1024×1024 px**, bisa dipotong bulat, dan disimpan dalam ukuran 1024, 512, atau 400 px.
 Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ![GUI](docs/gui.png)
 
-**Versi 0.4.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
+**Versi 0.7.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
 
 | Mata | Mata (bulat) | Mata (washi) |
 |---|---|---|
@@ -20,8 +20,8 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 - **Tiga desain:** `eye` (mata dari karakter, tanpa alis, dengan ornamen luar),
   `vortex` (pusaran spiral dengan kesan masuk ke dalam), dan `glyphfill` (satu huruf besar
-  yang goresannya diisi huruf-huruf kecil; ukuran pengisi acak atau menurut kedalaman goresan,
-  aksen merah opsional).
+  yang goresannya diisi huruf-huruf kecil di dalam bentuk huruf (isi area); ukuran pengisi acak atau menurut
+  kedalaman goresan, aksen merah opsional).
 - **GUI:** preview langsung, galeri 6 variasi (susunan atau warna), simpan PNG,
   simpan/muat preset, salin perintah CLI yang setara.
 - **Semua font Jepang di sistem** dipindai otomatis (Windows, macOS, Linux), termasuk
@@ -65,7 +65,7 @@ python gui.py
 1. Tab **Desain**: pilih Mata, Vortex, atau Isi huruf, atur seed dan opsi desain.
    Kotak **Zona aman**: pilih Persegi atau Bulat (margin bawaan 8% dan 6%, bisa diubah).
    Garis panduan di preview: biru = batas potong bulat, kuning = zona aman (tidak ikut tersimpan).
-   Kotak **Ekspor**: centang **Latar transparan** (render dua kali, lebih lambat) dan pilih ukuran simpan.
+   Kotak **Ekspor**: pilih ukuran simpan.
    **Simpan PNG...** menulis satu ukuran; **Semua ukuran...** menulis ketiganya (`NAMA_1024.png`, `_512`, `_400`).
 2. Tab **Font & Karakter**: pilih font dari daftar (kolom cari tersedia), atur karakter.
 3. Tab **Warna**: pilih preset atau ubah warna satu per satu.
@@ -106,8 +106,7 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 | `--no-hiragana` `--no-katakana` `--no-kanji` | Matikan kelompok karakter |
 | `--weights 1,1,2` | Proporsi hiragana, katakana, kanji |
 | `--extra-chars TEKS` | Karakter tambahan |
-| `--circle` | Potong bulat, PNG transparan |
-| `--transparent` | Latar transparan (render dua kali, sekitar dua kali lebih lama); boleh bersama `--circle` |
+| `--circle` | Potong bulat (sudut di luar lingkaran transparan) |
 | `--size 1024\|512\|400` | Sisi PNG hasil (bawaan 1024); diperkecil dari render 1024 |
 | `--all-sizes` | Simpan ketiga ukuran sekaligus: `NAMA_1024.png`, `NAMA_512.png`, `NAMA_400.png` |
 | `--safe-zone square\|circle` | Zona aman: perkecil isi agar tidak melewati zona persegi atau bulat (bawaan: mati) |
@@ -116,10 +115,6 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 
 Khusus `eye`: `--ornaments none|rings|full`, `--density`, `--orb-count`, `--bg-chars`.
 Khusus `vortex`: `--arms`, `--twist`, `--gap`, `--outer-radius`, `--upright`, `--core-char`.
-Mode mengikuti goresan: `--fill-mode stroke`, `--stroke-layout single|lanes`, `--stroke-orient rotate|upright`,
-`--skeleton a|b` (B butuh `pip install -r requirements-extra.txt`). Di mode ini `--fill-attempts` tidak dipakai,
-dan `--fill-max` hanya memengaruhi susunan lajur.
-
 Khusus `glyphfill`: `--big-char` (satu huruf; kosong = acak), `--fill-size random|depth`, `--fill-max` (px),
 `--fill-attempts` (kepadatan), `--fill-accent PORSI` (0 sampai 0,5), `--outline-accent`. Ukuran pengisi
 terkecil memakai `--min-size` (0 = 6 px).
@@ -180,8 +175,6 @@ Asal data kanji dan catatan font: [docs/DATA.md](docs/DATA.md). Panduan upload d
 - **Daftar font kosong / "Font Jepang tidak ketemu":** pasang font Jepang atau taruh di `fonts/`.
 - **Kanji tertentu tidak muncul:** font belum mencakupnya (lihat persentase di daftar font).
 - **Zona aman membuat gambar lebih kecil:** memang begitu; isi dikecilkan sekitar pusat sampai muat. Kecilkan margin atau matikan zona aman bila tidak perlu. Pada desain bawaan skalanya sekitar 0,85 sampai 0,89, jadi karakter ikut mengecil dengan perbandingan yang sama.
-- **Latar transparan terasa lambat:** dua kali render (latar hitam dan putih); nyalakan hanya saat menyimpan, atau pakai vortex untuk eksplorasi.
-- **Tepi transparan di aplikasi lain tampak berpinggiran:** itu dari aplikasinya; berkas menyimpan alfa asli (tidak terkali). Coba tempel di latar berbeda untuk memeriksa.
 - **Preview mata lambat:** turunkan **Kepadatan** atau pakai vortex untuk eksplorasi cepat.
 
 ## Lisensi

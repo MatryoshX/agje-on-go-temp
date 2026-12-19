@@ -2,7 +2,6 @@
 
 import math
 import random
-import time
 from dataclasses import dataclass, field, fields
 
 import numpy as np
@@ -10,7 +9,7 @@ from PIL import Image, ImageDraw
 
 from . import fonts as fontlib
 from .charsets import HIRAGANA, KANJI_SETS, KATAKANA
-from .export import alpha_from_pair, validate_size
+from .export import validate_size
 from .glyphfill import render_glyphfill, validate_glyphfill
 from .themes import DEFAULT_THEME, Theme, get_theme
 
@@ -24,6 +23,22 @@ SAFE_MAX_MARGIN = 30.0
 FIT_PAD = 3.0  # px cadangan: jangkauan kernel LANCZOS saat memperkecil
 GLYPH_REACH = 0.75  # jari-jari (x ukuran) lingkaran yang pasti memuat satu huruf, termasuk saat diputar
 BG_FIELD_RADIUS = 500  # batas karakter latar mata saat zona aman aktif (= tepi luar cincin)
+
+
+# Bidang preset yang dihapus di 0.7.0 beserta nilai bawaan lamanya (untuk peringatan saat dimuat)
+REMOVED_FIELDS = {
+    "transparent": False,
+    "fill_mode": "area",
+    "stroke_layout": "single",
+    "stroke_orient": "rotate",
+    "skeleton": "a",
+}
+
+
+def dropped_fields(d):
+    """Nama bidang dalam dict preset yang sudah dihapus dan bernilai bukan bawaan lamanya (jadi hilangnya
+    berarti hasil bisa berbeda). Bidang bernilai bawaan tidak dilaporkan: preset lama selalu memuatnya."""
+    return [k for k, default in REMOVED_FIELDS.items() if k in d and d[k] != default]
 
 
 class Cancelled(Exception):
@@ -48,8 +63,7 @@ class Options:
     theme: Theme = field(default_factory=lambda: get_theme(DEFAULT_THEME))
     # umum
     circle: bool = False
-    transparent: bool = False  # CP7: latar transparan (render dua kali, alfa eksak)
-    export_size: int = 1024  # CP7: sisi PNG saat disimpan; render() selalu 1024, ukuran diterapkan oleh export.save_png
+    export_size: int = 1024  # sisi PNG saat disimpan; render() selalu 1024, ukuran diterapkan oleh export.save_png
     min_size: int = 0  # 0 = bawaan mode (eye 7, vortex 5)
     # zona aman: isi gambar diperkecil bila perlu agar tidak keluar dari zona
     safe_zone: str = "off"  # "off" | "square" | "circle"
@@ -73,11 +87,6 @@ class Options:
     fill_attempts: int = 40000  # jumlah percobaan penempatan; makin besar makin padat dan lambat
     fill_accent: float = 0.0  # porsi pengisi berwarna aksen (0 sampai 0,5)
     outline_accent: bool = False  # garis tepi huruf besar berwarna aksen
-    # glyphfill (CP6): mengikuti goresan
-    fill_mode: str = "area"  # "area" | "stroke"
-    stroke_layout: str = "single"  # "single" | "lanes"
-    stroke_orient: str = "rotate"  # "rotate" | "upright"
-    skeleton: str = "a"  # backend penipisan: "a" (sendiri) | "b" (scikit-image)
 
     def copy(self):
         return Options.from_dict(self.to_dict())
@@ -95,6 +104,13 @@ class Options:
 
     @classmethod
     def from_dict(cls, d):
+        """Bangun Options dari dict preset. Bidang yang tidak dikenal diabaikan; preset yang tidak bisa
+        dirender lagi (mode glyphfill ikuti goresan, dihapus di 0.7.0) ditolak dengan pesan jelas."""
+        if d.get("fill_mode") == "stroke":
+            raise ValueError(
+                "Preset ini memakai mode glyphfill 'ikuti goresan' yang sudah dihapus di versi 0.7.0. "
+                "Buat preset baru dengan mode isi area."
+            )
         o = cls()
         names = {f.name for f in fields(cls)}
         for k, v in d.items():
@@ -469,45 +485,24 @@ def render_vortex(opts, theme, picker, get_font, rng, prog, ext):
 
 
 # --------------------------------------------------------------------------
-def render(opts, progress=None, cancel=None, stats=None):
-    """Render satu gambar 1024x1024. progress(frac, pesan); cancel: threading.Event; stats: dict diisi mode goresan.
+def render(opts, progress=None, cancel=None):
+    """Render satu gambar 1024x1024. progress(frac, pesan); cancel: threading.Event.
 
-    Dengan `transparent`, gambar dirender dua kali (latar hitam lalu putih; semua yang lain sama) dan alfa
-    dihitung eksak dari selisihnya. Hasilnya RGBA; `circle` tetap boleh dipakai bersamaan.
+    Hasil RGB berlatar warna tema; dengan `circle` hasilnya RGBA (sudut di luar lingkaran tembus).
     """
     validate_export(opts)
-    if not opts.transparent:
-        return _render_opaque(opts, progress, cancel, stats)
-
-    def half(i):
-        def step(frac, msg):
-            if progress:
-                progress((i + frac) / 2, "Latar hitam selesai" if i == 0 and msg.startswith("Selesai") else msg)
-
-        return step
-
     validate_safe_zone(opts)
-    passes, ext = [], None
-    for i, bg in enumerate(((0, 0, 0), (255, 255, 255))):
-        o = opts.copy()
-        o.theme.bg = bg
-        img, e = _draw(o, half(i), cancel, stats if i == 0 else None)
-        passes.append(img)
-        ext = ext or e  # jangkauan sama di kedua render (susunan hanya bergantung pada seed)
-    # alfa dihitung pada ukuran penuh; zona aman (perkecilan) dan bulatan baru sesudahnya,
-    # karena perkecilan 8-bit yang terpotong di 0 dan 255 akan merusak selisih hitam-putih di tepi huruf
-    img = fit_to_zone(alpha_from_pair(*passes), opts, ext)
+    img, ext = _draw(opts, progress, cancel)
+    img = fit_to_zone(img, opts, ext)
     if opts.circle:
-        alpha = np.asarray(img.getchannel("A"), np.float32) * np.asarray(_circle_mask(), np.float32) / 255.0
-        img.putalpha(Image.fromarray(np.rint(alpha).astype(np.uint8), "L"))
+        img = img.convert("RGBA")
+        img.putalpha(_circle_mask())
     return img
 
 
 def validate_export(opts):
-    """Periksa opsi ekspor (CP7)."""
+    """Periksa opsi ekspor."""
     validate_size(opts.export_size)
-    if not isinstance(opts.transparent, bool):
-        raise ValueError("Opsi transparent harus True atau False.")
 
 
 def _circle_mask():
@@ -516,18 +511,7 @@ def _circle_mask():
     return mask
 
 
-def _render_opaque(opts, progress=None, cancel=None, stats=None):
-    """Satu render berlatar warna tema (perilaku sebelum CP7)."""
-    validate_safe_zone(opts)
-    img, ext = _draw(opts, progress, cancel, stats)
-    img = fit_to_zone(img, opts, ext)
-    if opts.circle:
-        img = img.convert("RGBA")
-        img.putalpha(_circle_mask())
-    return img
-
-
-def _draw(opts, progress, cancel, stats):
+def _draw(opts, progress, cancel):
     """Gambar isi pada latar `opts.theme.bg`, tanpa zona aman dan bulatan. Kembalikan (gambar, Extent)."""
     prog = _Progress(progress, cancel)
     rng = random.Random(opts.seed)
@@ -544,27 +528,8 @@ def _draw(opts, progress, cancel, stats):
         img = render_vortex(opts, theme, picker, get_font, rng, prog, ext)
     elif opts.mode == "glyphfill":
         validate_glyphfill(opts)
-        img = render_glyphfill(opts, theme, picker, get_font, rng, prog, ext, allowed, S, stats)
+        img = render_glyphfill(opts, theme, picker, get_font, rng, prog, ext, allowed, S)
     else:
         raise ValueError(f"Mode tidak dikenal: {opts.mode}")
 
     return img, ext
-
-
-def compare_backends(opts, progress=None, cancel=None):
-    """Render gambar yang sama dengan backend A lalu B. Kembalikan [(backend, gambar, stats), ...]."""
-    results = []
-    for i, backend in enumerate(("a", "b")):
-        o = opts.copy()
-        o.mode, o.fill_mode, o.skeleton = "glyphfill", "stroke", backend
-        stats = {}
-
-        def step(frac, msg, i=i, backend=backend):
-            if progress:
-                progress((i + frac) / 2, f"Backend {backend.upper()}: {msg}")
-
-        start = time.perf_counter()
-        img = render(o, progress=step, cancel=cancel, stats=stats)
-        stats["total_seconds"] = time.perf_counter() - start
-        results.append((backend, img, stats))
-    return results

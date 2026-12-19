@@ -4,14 +4,13 @@ import argparse
 import json
 import os
 import shlex
+import sys
 
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
-from .core import SAFE_ZONES, Options, render
+from .core import SAFE_ZONES, Options, dropped_fields, render
 from .export import EXPORT_SIZES, save_all, save_png
-from .glyphfill import FILL_MODES, FILL_SIZES
-from .skeleton import BACKENDS
-from .strokefill import STROKE_LAYOUTS, STROKE_ORIENTS
+from .glyphfill import FILL_SIZES
 from .themes import COLOR_KEYS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 
@@ -23,10 +22,17 @@ def save_preset(path, opts):
         json.dump({"version": 1, "options": opts.to_dict()}, f, ensure_ascii=False, indent=2)
 
 
-def load_preset(path):
+def load_preset(path, warn=None):
+    """Muat preset. Preset yang tidak bisa dirender lagi ditolak (ValueError); bidang yang sudah dihapus dan
+    bernilai bukan bawaan diabaikan dan dilaporkan lewat warn(teks) bila diberikan."""
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
-    return Options.from_dict(data.get("options", data))
+    d = data.get("options", data)
+    opts = Options.from_dict(d)
+    dropped = dropped_fields(d)
+    if dropped and warn:
+        warn("Bidang preset berikut sudah dihapus dan diabaikan: " + ", ".join(dropped))
+    return opts
 
 
 # --------------------------------------------------------------------------
@@ -44,7 +50,6 @@ def to_cli(o, out=None):
         ("--no-katakana", not o.use_katakana),
         ("--no-kanji", not o.use_kanji),
         ("--circle", o.circle),
-        ("--transparent", o.transparent),
     ):
         if val:
             a.append(flag)
@@ -72,9 +77,6 @@ def to_cli(o, out=None):
             a += ["--fill-accent", f"{o.fill_accent:g}"]
         if o.outline_accent:
             a.append("--outline-accent")
-        if o.fill_mode == "stroke":
-            a += ["--fill-mode", "stroke", "--stroke-layout", o.stroke_layout]
-            a += ["--stroke-orient", o.stroke_orient, "--skeleton", o.skeleton]
     else:
         a += [
             "--arms",
@@ -133,13 +135,8 @@ def _common(p):
     g.add_argument("--hue", type=float, help="geser hue (derajat, -180..180)")
     g.add_argument("--sat", type=float, help="pengali saturasi (1 = tetap)")
     g.add_argument("--bright", type=float, help="pengali kecerahan (1 = tetap)")
-    p.add_argument("--circle", action="store_true", help="potong bulat (PNG transparan)")
+    p.add_argument("--circle", action="store_true", help="potong bulat (sudut di luar lingkaran transparan)")
     g = p.add_argument_group("ekspor")
-    g.add_argument(
-        "--transparent",
-        action="store_true",
-        help="latar transparan (dirender dua kali, jadi sekitar dua kali lebih lama); boleh bersama --circle",
-    )
     g.add_argument(
         "--size",
         dest="export_size",
@@ -210,11 +207,6 @@ def build_parser():
     pg.add_argument("--fill-accent", type=float, metavar="PORSI", help="porsi pengisi berwarna aksen, 0 sampai 0,5")
     pg.add_argument("--outline-accent", action="store_true", help="garis tepi huruf besar berwarna aksen")
 
-    pg.add_argument("--fill-mode", choices=FILL_MODES, help="area: sebar acak (bawaan); stroke: ikuti goresan")
-    pg.add_argument("--stroke-layout", choices=STROKE_LAYOUTS, help="single: satu deret; lanes: beberapa lajur")
-    pg.add_argument("--stroke-orient", choices=STROKE_ORIENTS, help="rotate: ikut arah goresan; upright: tegak")
-    pg.add_argument("--skeleton", choices=BACKENDS, help="penipisan: a (bawaan) atau b (butuh scikit-image)")
-
     pf = sub.add_parser("fonts", help="daftar font Jepang yang terdeteksi", **sk)
     pf.add_argument("--search", help="filter nama")
     pf.add_argument("--rescan", action="store_true", help="abaikan cache, pindai ulang")
@@ -226,7 +218,13 @@ def build_parser():
 
 def options_from_args(args, mode):
     ns = vars(args)
-    o = load_preset(ns["preset"]) if ns.get("preset") else Options()
+    if ns.get("preset"):
+        try:
+            o = load_preset(ns["preset"], warn=lambda msg: print("Peringatan:", msg, file=sys.stderr))
+        except (ValueError, OSError) as e:
+            raise SystemExit(f"Gagal memuat preset: {e}") from None
+    else:
+        o = Options()
     o.mode = mode
     t = o.theme
 
@@ -291,10 +289,6 @@ def options_from_args(args, mode):
         "fill_max",
         "fill_attempts",
         "fill_accent",
-        "fill_mode",
-        "stroke_layout",
-        "stroke_orient",
-        "skeleton",
     ]
     mapping = {"kanji": "kanji_set"}
     for k, v in ns.items():
@@ -304,7 +298,7 @@ def options_from_args(args, mode):
     for flag, attr in (("no_hiragana", "use_hiragana"), ("no_katakana", "use_katakana"), ("no_kanji", "use_kanji")):
         if ns.get(flag):
             setattr(o, attr, False)
-    for flag in ("circle", "transparent", "bg_chars", "upright", "outline_accent"):
+    for flag in ("circle", "bg_chars", "upright", "outline_accent"):
         if ns.get(flag):
             setattr(o, flag, True)
     if "weights" in ns:

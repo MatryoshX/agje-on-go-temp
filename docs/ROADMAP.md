@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.4 | 2026-12-19 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.5 | 2026-12-19 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -12,8 +12,8 @@ mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkint
 
 **Arah baru (dokumen 1.4, 2026-12-19):** proyek dipersempit menjadi dua bentuk saja, `eye` dan `glyphfill`
 mode isi area, dengan `glyphfill` diperluas ke bentuk ikon (termasuk untuk logo aplikasi). Vortex, mode
-mengikuti goresan, dan latar transparan akan dihapus lewat CP8 dan CP9. Bagian lain dokumen ini (terutama
-bagian 3) tetap menggambarkan keadaan kode sampai CP yang bersangkutan selesai, lalu diperbarui di CP itu.
+mengikuti goresan, dan latar transparan akan dihapus lewat CP8 dan CP9. Bagian lain dokumen ini tetap menggambarkan keadaan kode sampai CP yang bersangkutan selesai, lalu diperbarui di CP itu
+(bagian 3 sudah diperbarui di CP8).
 
 ## 2. Konteks kerja
 
@@ -27,7 +27,7 @@ bagian 3) tetap menggambarkan keadaan kode sampai CP yang bersangkutan selesai, 
 |---|---|
 | Bahasa dan versi | Python 3.10 atau lebih baru (sebelum CP3.1: 3.9) |
 | Pustaka | `pillow`, `numpy`, `fonttools`; Tkinter (bawaan Python) untuk GUI. Dependensi baru butuh alasan tertulis |
-| Dependensi opsional | `scikit-image` hanya sebagai ekstra opsional (`requirements-extra.txt`, mulai CP6) untuk pembanding penipisan goresan; program wajib tetap berjalan penuh tanpanya |
+| Dependensi opsional | Tidak ada (`scikit-image` dan `requirements-extra.txt` dihapus di CP8) |
 | Alat pengembangan | `ruff` (format dan lint, versi dikunci di `requirements-dev.txt`), `unittest` untuk tes |
 | Perintah pemeriksaan | `python scripts/check.py` (hijau sebelum commit) |
 | OS | Lintas OS (Windows, macOS, Linux); GUI dan font diverifikasi pemilik di komputernya |
@@ -41,7 +41,7 @@ bagian 3) tetap menggambarkan keadaan kode sampai CP yang bersangkutan selesai, 
 | Commit | Satu baris: `CPn: deskripsi` (nomor CP di bagian 6) |
 | Tag | `vX.Y.Z` beranotasi untuk tiap rilis (tanpa tag `cpN` di tingkat Ringan) |
 | Cabang | Langsung di `main`; branch hanya untuk eksperimen berisiko (guideline bagian 5.4) |
-| CI | GitHub Actions menjalankan `scripts/check.py` (Python 3.10 dan 3.13, Ubuntu) |
+| CI | GitHub Actions menjalankan `scripts/check.py` (Python 3.10 dan 3.13, Ubuntu; dua job sejak CP8) |
 
 ## 4. Penyimpangan dari guideline
 
@@ -121,7 +121,7 @@ file font di repo.
 | CP5 | Selesai (check.py OK, D1 sampai D12 sesuai; pratinjau sekitar 4 sampai 5 detik) | v0.4.0 | 2026-12-17 |
 | CP6 | Selesai (check.py OK, E1 sampai E9 sesuai, E10 empat job CI hijau) | v0.5.0 | 2026-12-17 |
 | CP7 | Selesai (check.py OK, F1 sampai F10 sesuai, CI hijau; fiturnya sebagian dihapus di CP8) | v0.6.0 | 2026-12-18 |
-| CP8 | Diubah, direncanakan (pangkas mode goresan dan latar transparan) | - | - |
+| CP8 | Paket dikirim 2026-12-19 (menunggu verifikasi pemilik G1 sampai G8, commit, dan tag v0.7.0) | v0.7.0 | - |
 | CP9 | Diubah, direncanakan (pangkas vortex) | - | - |
 | CP10 | Diubah, direncanakan (`glyphfill` ikon) | - | - |
 | CP11 | Baru, direncanakan (ekspor logo aplikasi) | - | - |
@@ -328,6 +328,33 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   seterusnya). Tidak ada migrasi. Tes memakai fixture preset lama untuk tiap kasus.
   Tidak ada perubahan dependensi, format preset, atau kode pada versi dokumen ini.
   BELUM diuji: tidak ada yang perlu diuji (hanya dokumen).
+
+- 2026-12-19, CP8 (versi 0.7.0; cakupan CP tidak berubah): (1) Dihapus: mode `glyphfill` mengikuti goresan
+  (`skeleton.py`, `strokefill.py`, `test_strokefill.py`, opsi `--fill-mode`, `--stroke-layout`, `--stroke-orient`,
+  `--skeleton`), `scikit-image` dan `requirements-extra.txt`, tombol Bandingkan A dan B, tab Goresan, latar
+  transparan (`alpha_from_pair`, render dua kali, `--transparent`), `compare_backends`, serta parameter `stats` dan
+  `angle` yang tidak lagi dipakai. `render()` kini satu kali jalan: gambar, zona aman, lalu potong bulat. (2) Preset
+  (keputusan bagian ini, 2026-12-19): versi tetap 1. Fixture dibuat oleh kode v0.6.0 sendiri (`tests/fixtures/`).
+  Preset mode goresan ditolak dengan `ValueError` (CLI: `Gagal memuat preset`, GUI: dialog galat). Bidang yang dihapus
+  dan bernilai **bukan bawaan lamanya** diabaikan dengan satu baris peringatan (CLI: stderr; GUI: dialog). Bidang
+  bernilai bawaan lama tidak diperingatkan, karena preset buatan v0.6.0 selalu memuat semuanya dan peringatan
+  tiap kali akan menyesatkan; ini penyempitan kecil dari tulisan CP8 sebelumnya ("diabaikan dengan peringatan"),
+  hasilnya sama karena nilai bawaan tidak mengubah apa pun. (3) CI: matriks `extra` dihapus, tinggal dua job (3.10 dan
+  3.13). (4) `check.py`: uji ekspor kini glyphfill `--circle --size 512` (RGBA 512 dengan sudut tembus), bukan vortex
+  transparan. Tes: `test_export.py` ditulis ulang tanpa transparan dan memakai glyphfill kecil, bukan vortex, supaya
+  tidak ikut dihapus di CP9. Vortex sengaja tidak disentuh (CP9).
+  Tidak ada perubahan dependensi runtime, format preset, atau profil build; dependensi opsional kini nol.
+  Ukuran: di `agje/` 315 baris dihapus dan 72 ditambah (netto 243 baris; perkiraan awal "lebih dari 300 baris
+  dihapus" terpenuhi: 315). Rinciannya: `skeleton.py` 95 dan `strokefill.py` 81 dihapus utuh, sisanya pangkasan di
+  `core.py` (70), `gui.py` (84), `glyphfill.py` (36), `cli.py` (27), `export.py` (21); tambahannya terutama penanganan
+  preset lama. Tes: 122 baris dihapus (`test_strokefill.py`) dan `test_export.py` ditulis ulang.
+  Diuji di sandbox Linux (Python 3.12.3, ruff 0.17.7, Pillow 13.0.0, Noto CJK):
+  `check.py` semua `[OK]`; 60 tes lulus; hasil mata dan isi area **identik bit-demi-bit** dengan v0.6.0 pada 6 kasus
+  render (mata biasa, persegi, bulat + latar karakter; glyphfill acak, depth + aksen + bulat, huruf besar acak) dan
+  satu berkas PNG 400 px (SHA-256 sebelum dan sesudah); GUI sungguhan di layar virtual (Xvfb): hanya tiga tab, render
+  glyphfill, simpan semua ukuran, simpan dan muat preset, preset v0.6.0 berisi transparan (peringatan) dan berisi
+  mode goresan (ditolak). BELUM diuji: workflow CI di GitHub (dua job), Python 3.10 sungguhan, GUI dan font sistem di
+  komputer pemilik (Windows), dan `check.py` di Windows/macOS; itulah yang diverifikasi pemilik.
 
 ## 11. Glosarium singkat
 

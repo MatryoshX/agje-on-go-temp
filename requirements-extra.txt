@@ -1,2 +1,0 @@
-# Ekstra opsional: backend B (pembanding) untuk mode ikuti goresan. Program berjalan penuh tanpanya.
-scikit-image>=0.21

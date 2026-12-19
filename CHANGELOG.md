@@ -3,6 +3,12 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.7.0 (2026-12-19)
+
+- Dihapus: mode `glyphfill` mengikuti goresan (`--fill-mode`, `--stroke-layout`, `--stroke-orient`, `--skeleton`), backend scikit-image (`requirements-extra.txt`), tombol "Bandingkan A dan B", tab **Goresan**, dan latar transparan (`--transparent`, kotak centang di GUI). `glyphfill` kini hanya mode isi area.
+- Tetap ada: ukuran simpan 1024/512/400, **Semua ukuran**, dan potong bulat. Hasil mata dan isi area identik bit-demi-bit dengan 0.6.0 (tanpa transparan).
+- Preset lama tetap terbaca (versi preset tetap 1): preset mode goresan ditolak dengan pesan jelas; `transparent` dan bidang goresan yang bernilai bukan bawaan diabaikan dengan peringatan.
+
 ## 0.6.0 (2026-12-18)
 
 - Ekspor: ukuran PNG 1024, 512, atau 400 px (`--size`; di GUI kotak **Ekspor**) dan tombol **Semua ukuran...** / `--all-sizes` yang menulis `NAMA_1024.png`, `NAMA_512.png`, `NAMA_400.png` dari satu render.
