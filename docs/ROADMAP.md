@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.3 | 2026-12-18 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.4 | 2026-12-19 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -9,6 +9,11 @@ yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guide
 
 Generator profile picture bergaya nirmana dari karakter Jepang (hiragana, katakana, kanji): desain
 mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkinter) dan CLI.
+
+**Arah baru (dokumen 1.4, 2026-12-19):** proyek dipersempit menjadi dua bentuk saja, `eye` dan `glyphfill`
+mode isi area, dengan `glyphfill` diperluas ke bentuk ikon (termasuk untuk logo aplikasi). Vortex, mode
+mengikuti goresan, dan latar transparan akan dihapus lewat CP8 dan CP9. Bagian lain dokumen ini (terutama
+bagian 3) tetap menggambarkan keadaan kode sampai CP yang bersangkutan selesai, lalu diperbarui di CP itu.
 
 ## 2. Konteks kerja
 
@@ -72,20 +77,21 @@ mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkint
 | CP5 | 0.4.0 | Bentuk baru `glyphfill`, mode **isi area**: huruf besar (hiragana, katakana, atau kanji; dipilih atau acak) sebagai cetakan, goresannya diisi huruf kecil yang bervariasi ukuran; aksen merah opsional (sekitar 350 baris) | Huruf besar terbaca jelas; pengisi tidak keluar dari bentuk huruf (diuji dengan tes); hasil sama untuk seed yang sama; tersedia di CLI dan GUI |
 | CP6 | 0.5.0 | Mode **mengikuti goresan** pada `glyphfill`: penipisan garis tengah dengan backend A (algoritma sendiri, tanpa dependensi baru) dan B (`scikit-image`, ekstra opsional), pilihan backend dan perbandingannya di GUI (sekitar 400 sampai 450 baris) | Tanpa scikit-image program berjalan penuh dengan A; dengan scikit-image B dapat dipilih; garis tengah terhubung dan berada di dalam huruf (tes sifat, bukan kesamaan piksel); CI punya jalur tanpa dan dengan ekstra; perbandingan A dan B (waktu, kesan hasil) dicatat |
 | CP7 | 0.6.0 | Ekspor: ukuran 1024, 512, 400 dan latar transparan tanpa potong bulat (sekitar 200 baris) | PNG keluar dengan ukuran yang dipilih; latar transparan terbukti lewat tes kanal alfa |
-| CP8 | 0.7.0 | Bentuk **hanko** (stempel merah bundar berisi kanji) dan **ensō** (lingkaran kuas dari huruf) (sekitar 300 baris) | Kedua bentuk tersedia di CLI dan GUI, deterministik per seed, patuh zona aman |
-| CP9 | 0.8.0 | Bentuk **tategaki** (kolom huruf vertikal) dan **nama dalam katakana** sebagai elemen utama (sekitar 250 baris) | Nama diubah ke katakana dengan aturan yang terdokumentasi; huruf tak tersedia di font dilewati; tersedia di CLI dan GUI |
-| CP10 | 0.9.0 | Galeri variasi diperluas: jumlah 6, 9, atau 12 dan lintas bentuk (sekitar 150 baris) | Galeri bekerja untuk semua bentuk; klik variasi memakai seed dan pengaturannya |
+| CP8 | 0.7.0 | **Diubah (2026-12-19).** Pangkas CP6 dan CP7: hapus mode mengikuti goresan (backend A dan B, `scikit-image`, `requirements-extra.txt`, jalur CI ekstra, tombol bandingkan, pilihan susunan dan arah huruf) dan opsi latar transparan (render dua kali dan perhitungan alfa). Ukuran simpan 1024/512/400, "Semua ukuran", dan potong bulat tetap. Lebih dari 300 baris dihapus; ukuran dikunci di awal CP | Mode eye dan isi area menghasilkan gambar **identik bit-demi-bit** dengan v0.6.0 (tanpa transparan); opsi yang dihapus hilang dari CLI, GUI, README, dan CHANGELOG mencatatnya; preset lama mengikuti keputusan di bagian 10 (mode goresan ditolak dengan pesan jelas, bidang yang dihapus diabaikan dengan peringatan; diuji dengan fixture); `check.py` OK; CI dua job hijau |
+| CP9 | 0.8.0 | **Diubah (2026-12-19).** Pangkas vortex: kode, tes, tiga gambar contoh `vortex-*`, `nirmana.py`, README, dan panduan; preset lama berdesain vortex ditolak dengan pesan jelas (bagian 10). Ukuran dikunci di awal CP | Mode eye dan isi area identik bit-demi-bit dengan v0.7.0; kata `vortex` tidak tersisa di kode dan dokumen pengguna; `check.py` OK |
+| CP10 | 0.9.0 | **Diubah (2026-12-19).** `glyphfill` untuk ikon (isi area): cetakan berasal dari bentuk ikon, bukan huruf besar, lalu diisi huruf kecil yang tersedia. Sumber bentuk: set bentuk bawaan yang digambar lewat kode (daftar bentuk ditetapkan di awal CP) atau sumber lain yang tidak berasal dari gambar milik pengguna. Sekitar 250 baris, dikunci di awal CP | Ikon terbaca; pengisi tidak keluar dari bentuk ikon (tes); hasil sama untuk seed yang sama; patuh zona aman; tersedia di CLI dan GUI |
+| CP11 | 0.10.0 | **Baru (2026-12-19).** Ekspor set logo aplikasi: beberapa ukuran dari 16 sampai 1024 dan berkas `.ico`. Sekitar 150 baris; digabung ke CP10 bila ukuran gabungan masih wajar | `.ico` memuat semua ukuran yang dipilih; ukuran kecil diperiksa keterbacaannya |
 
-Catatan CP4 sampai CP10: perkiraan ukuran dan versi bersifat usulan. Isi, urutan, dan pemecahan CP yang belum
+Catatan CP4 sampai CP11: perkiraan ukuran dan versi bersifat usulan. Isi, urutan, dan pemecahan CP yang belum
 dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran dikunci di awal tiap CP.
 
 ## 7. Backlog (usulan, belum disetujui)
 
 - Pilihan bobot huruf untuk variable font (slider ketebalan).
-- Teks sendiri (nama atau kalimat) sebagai isi karakter (nama sebagai elemen utama sudah masuk CP9).
+- Teks sendiri (nama atau kalimat) sebagai isi karakter.
 - Mata dari foto: ukuran karakter mengikuti terang-gelap gambar yang diunggah.
-- Desain baru: mandala/seigaiha (pola gelombang), vortex dengan gradasi memudar.
-- Ekspor ukuran 2048 px dan SVG, serta animasi vortex berputar (GIF/MP4).
+- Desain baru: mandala/seigaiha (pola gelombang).
+- Ekspor ukuran 2048 px dan SVG.
 - Tema warna dari gambar.
 - Paket aplikasi (`.exe`/`.app`) lewat PyInstaller, dibangun otomatis di CI saat tag rilis dibuat (CD).
 - Matriks CI Windows dan macOS (font sistem berbeda).
@@ -95,8 +101,8 @@ dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran
   pemilik saat verifikasi CP4 dan terlihat sama di GUI sandbox (Xvfb) pada 1080 x 700. Perbaikan yang
   diusulkan: ukuran preview menyesuaikan tinggi yang tersisa. Keputusan pemilik 2026-12-15: masuk backlog.
 
-Sudah dipindah ke daftar CP (bagian 6): kanji besar yang diisi karakter kecil (CP5, CP6), latar transparan
-dan ekspor 512/400 (CP7).
+Sudah dipindah ke daftar CP (bagian 6): kanji besar yang diisi karakter kecil (CP5), ekspor 512/400 (CP7), dan
+ikon untuk logo aplikasi (CP10, CP11). Latar transparan (CP7) dan mode mengikuti goresan (CP6) dihapus di CP8.
 
 ## 8. Di luar cakupan
 
@@ -114,10 +120,11 @@ file font di repo.
 | CP4 | Selesai (diverifikasi pemilik di Windows; C0 sampai C6 dan C8 sampai C9 sesuai, C7 diuji dengan preset buatan versi baru) | v0.3.0 | 2026-12-14 |
 | CP5 | Selesai (check.py OK, D1 sampai D12 sesuai; pratinjau sekitar 4 sampai 5 detik) | v0.4.0 | 2026-12-17 |
 | CP6 | Selesai (check.py OK, E1 sampai E9 sesuai, E10 empat job CI hijau) | v0.5.0 | 2026-12-17 |
-| CP7 | Paket dikirim 2026-12-18, menunggu verifikasi pemilik | - | - |
-| CP8 | Direncanakan | - | - |
-| CP9 | Direncanakan | - | - |
-| CP10 | Direncanakan | - | - |
+| CP7 | Selesai (check.py OK, F1 sampai F10 sesuai, CI hijau; fiturnya sebagian dihapus di CP8) | v0.6.0 | 2026-12-18 |
+| CP8 | Diubah, direncanakan (pangkas mode goresan dan latar transparan) | - | - |
+| CP9 | Diubah, direncanakan (pangkas vortex) | - | - |
+| CP10 | Diubah, direncanakan (`glyphfill` ikon) | - | - |
+| CP11 | Baru, direncanakan (ekspor logo aplikasi) | - | - |
 
 Tanggal "Selesai" = tanggal commit masuk ke GitHub.
 
@@ -292,6 +299,35 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   variasi. BELUM diuji: workflow CI di GitHub, Python 3.10 sungguhan, GUI dan font sistem di komputer pemilik
   (Windows), tampilan PNG transparan di aplikasi lain (Paint, Photos, browser, platform foto profil), dan
   `check.py` di Windows/macOS; itulah yang diverifikasi pemilik.
+
+- 2026-12-19, verifikasi CP7: `check.py` semua `[OK]`, F1 sampai F10 sesuai, CI hijau; commit `4201257`, tag `v0.6.0`.
+  (Pemilik menulis "CP6" dalam laporannya; label F1-F10 dan commit teratas menunjukkan CP7, dan dicatat sebagai CP7.)
+- 2026-12-19, perencanaan ulang (versi dokumen 1.4; tanpa perubahan kode): (1) Keputusan pemilik: proyek dibuat
+  lebih kecil dan fokus. CP8 sampai CP10 lama (hanko dan ensō; tategaki dan nama katakana; galeri diperluas)
+  **dibatalkan** dan tidak dipindah ke backlog. Nomor CP8 sampai CP10 dipakai ulang dengan isi baru (status
+  "Diubah") karena belum dikerjakan dan tag v0.7.0 dan seterusnya belum terpakai (guideline bagian 3.2); CP11
+  ditambahkan. (2) Yang dihapus: mode vortex, mode `glyphfill` mengikuti goresan, dan opsi latar transparan.
+  Sisa proyek: mode `eye` dan `glyphfill` isi area. Karena CP1, CP2, CP6, dan CP7 sudah selesai dan tidak ditulis
+  ulang, penghapusan dikerjakan sebagai CP baru (CP8 dan CP9), pangkas lebih dulu baru tambah, supaya kode ikon
+  tidak harus berbagi jalur dengan vortex dan mode goresan. (3) Cakupan yang terukur di repo (v0.6.0):
+  `skeleton.py` (95 baris), `strokefill.py` (81), dan `test_strokefill.py` (122) bisa dihapus utuh; sisanya
+  di `core.py`, `cli.py`, `gui.py`; vortex tersebar di 12 berkas (`themes`, `core`, `cli`, `gui`, `check.py`,
+  empat berkas tes, `nirmana.py`, README, panduan GitHub) ditambah 3 gambar contoh. Menghapus transparan
+  mengembalikan render ke satu kali (catatan CP7: transparan sekitar 2 kali lebih lambat). (4) Fitur baru:
+  `glyphfill` isi area untuk ikon, juga dipakai sebagai logo aplikasi. Keputusan pemilik: sumber bentuk adalah
+  bentuk bawaan atau sumber lain, **bukan** gambar milik pengguna (PNG atau SVG tidak dipakai); tujuannya
+  membuat ikon dari sebuah bentuk yang diisi karakter yang tersedia. Daftar bentuk dan sumber lainnya
+  diputuskan di awal CP10. (5) Dikonfirmasi pemilik di chat yang sama: potong bulat (CP2) tetap ada dan tidak
+  termasuk "latar transparan". Dengan latar transparan dihapus, logo aplikasi selalu berlatar warna tema (sudut luar potong bulat tetap
+  transparan). (6) Preset lama: preset pemilik hanya dipakai untuk menguji perilaku, jadi keputusannya
+  diserahkan ke asisten. Keputusan: versi preset tetap 1 dan preset lama tetap terbaca (aturan proyek 3).
+  Preset berdesain `vortex` atau `glyphfill` mode mengikuti goresan **ditolak** dengan pesan jelas (isinya tidak
+  bisa dirender lagi; mengubahnya diam-diam jadi bentuk lain menyesatkan). Bidang yang tidak lagi dikenal
+  (`transparent`, serta pilihan backend, susunan, dan arah mode goresan) **diabaikan** dengan satu baris
+  peringatan, sama seperti program lama mengabaikan bidang baru (konsekuensi yang sudah diterima di CP4 dan
+  seterusnya). Tidak ada migrasi. Tes memakai fixture preset lama untuk tiap kasus.
+  Tidak ada perubahan dependensi, format preset, atau kode pada versi dokumen ini.
+  BELUM diuji: tidak ada yang perlu diuji (hanya dokumen).
 
 ## 11. Glosarium singkat
 
