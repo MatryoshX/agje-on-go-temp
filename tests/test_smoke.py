@@ -34,12 +34,11 @@ class ThemeTests(unittest.TestCase):
         for t in list(PRESETS.values()) + [random_theme(3)]:
             t2 = Theme.from_dict(t.to_dict())
             self.assertEqual(t.to_dict(), t2.to_dict())
-            self.assertEqual(len(t.adjusted(40, 1.2, 0.9).arms), len(t.arms))
 
 
 class OptionsTests(unittest.TestCase):
     def test_options_roundtrip(self):
-        o = core.Options(mode="vortex", seed=9)
+        o = core.Options(mode="glyphfill", seed=9)
         self.assertEqual(core.Options.from_dict(o.to_dict()).to_dict(), o.to_dict())
 
     def test_cli_roundtrip(self):
@@ -57,8 +56,8 @@ class OptionsTests(unittest.TestCase):
 
 @unittest.skipUnless(_have_font(), "tidak ada font Jepang di sistem")
 class RenderTests(unittest.TestCase):
-    def test_vortex(self):
-        im = core.render(core.Options(mode="vortex", circle=True))
+    def test_eye_circle(self):
+        im = core.render(core.Options(mode="eye", density=20000, circle=True))
         self.assertEqual(im.size, (1024, 1024))
         self.assertEqual(im.mode, "RGBA")
 

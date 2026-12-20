@@ -42,7 +42,7 @@ cd agje-on-go-temp
 git init -b main
 git add .
 git status                      # cek isi yang akan di-commit
-git commit -m "Initial commit: avatar generator nirmana (eye dan vortex)"
+git commit -m "Initial commit: avatar generator nirmana"
 
 git remote add origin https://github.com/MatryoshX/agje-on-go-temp.git
 git push -u origin main
@@ -132,8 +132,7 @@ git switch -c fitur-gui                    # kerjakan di branch (disarankan)
 
 # salin isi ZIP ke folder ini dan timpa file yang sama, lalu hapus file lama
 # yang sudah tidak dipakai:
-git rm --ignore-unmatch examples/eye-japan.png examples/eye-teal-circle.png \
-       examples/vortex.png examples/vortex-amber-circle.png
+git rm --ignore-unmatch <file-lama-yang-tidak-dipakai-lagi>
 
 pip install -r requirements.txt
 python -m unittest discover -s tests -v    # opsional: uji cepat
@@ -165,11 +164,11 @@ Dua pilihan:
 ## 4. Bekerja dengan branch (disarankan untuk variasi desain baru)
 
 ```bash
-git switch -c fitur-vortex-baru     # buat dan pindah branch
+git switch -c fitur-baru           # buat dan pindah branch
 # ... ubah kode, lalu:
 git add .
 git commit -m "Tambah mode baru"
-git push -u origin fitur-vortex-baru
+git push -u origin fitur-baru
 ```
 
 Di GitHub buka **Compare & pull request**, lalu **Merge**. Setelah itu di lokal:
@@ -177,7 +176,7 @@ Di GitHub buka **Compare & pull request**, lalu **Merge**. Setelah itu di lokal:
 ```bash
 git switch main
 git pull
-git branch -d fitur-vortex-baru
+git branch -d fitur-baru
 ```
 
 ## 5. Tips
@@ -197,7 +196,7 @@ Tag menandai commit tertentu sebagai versi (mis. `v0.2.0`). Pakai **tag beranota
 
 ```bash
 git log --oneline                                   # cari hash commit tiap versi
-git tag -a v0.1.0 <hash commit awal> -m "v0.1.0: skrip awal (eye dan vortex)"
+git tag -a v0.1.0 <hash commit awal> -m "v0.1.0: skrip awal"
 git tag -a v0.2.0 <hash commit CP2>  -m "v0.2.0: GUI, pemilih font, tab warna"
 git tag -a v0.2.1 -m "v0.2.1: guideline diterapkan"  # tanpa hash = commit saat ini (HEAD)
 git push origin v0.1.0 v0.2.0 v0.2.1                 # atau: git push --tags (semua tag)

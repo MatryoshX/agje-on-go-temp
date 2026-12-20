@@ -136,12 +136,6 @@ class App(tk.Tk):
         V.density = tk.IntVar(value=d.density)
         V.orb_count = tk.IntVar(value=d.orb_count)
         V.bg_chars = tk.BooleanVar(value=d.bg_chars)
-        V.arms = tk.IntVar(value=d.arms)
-        V.twist = tk.DoubleVar(value=d.twist)
-        V.gap = tk.DoubleVar(value=d.gap)
-        V.outer_radius = tk.IntVar(value=int(d.outer_radius))
-        V.upright = tk.BooleanVar(value=d.upright)
-        V.core_char = tk.StringVar(value=d.core_char)
         V.big_char = tk.StringVar(value=d.big_char)
         V.fill_size = tk.StringVar(value=FILL_SIZE_LABELS[d.fill_size])
         V.fill_max = tk.IntVar(value=d.fill_max)
@@ -174,12 +168,6 @@ class App(tk.Tk):
             V.density,
             V.orb_count,
             V.bg_chars,
-            V.arms,
-            V.twist,
-            V.gap,
-            V.outer_radius,
-            V.upright,
-            V.core_char,
             V.big_char,
             V.fill_size,
             V.fill_max,
@@ -237,9 +225,6 @@ class App(tk.Tk):
         ttk.Radiobutton(row, text="Mata", variable=self.mode, value="eye", command=self._on_mode).pack(
             side="left", padx=8
         )
-        ttk.Radiobutton(row, text="Vortex", variable=self.mode, value="vortex", command=self._on_mode).pack(
-            side="left", padx=(0, 8)
-        )
         ttk.Radiobutton(row, text="Isi huruf", variable=self.mode, value="glyphfill", command=self._on_mode).pack(
             side="left"
         )
@@ -276,7 +261,7 @@ class App(tk.Tk):
             wraplength=350,
         ).pack(anchor="w")
         Slider(f, "Karakter terkecil (px)", self.min_size, 0, 14).pack(fill="x", pady=(8, 0))
-        ttk.Label(f, text="0 = otomatis (mata 7, vortex 5, isi huruf 6)", foreground="gray").pack(anchor="w")
+        ttk.Label(f, text="0 = otomatis (mata 7, isi huruf 6)", foreground="gray").pack(anchor="w")
 
         self.eye_box = ttk.LabelFrame(f, text="Opsi mata", padding=8)
         r = ttk.Frame(self.eye_box)
@@ -291,20 +276,6 @@ class App(tk.Tk):
         ttk.Label(self.eye_box, text="none = polos, rings = cincin + orb, full = + sinar", foreground="gray").pack(
             anchor="w"
         )
-
-        self.vortex_box = ttk.LabelFrame(f, text="Opsi vortex", padding=8)
-        Slider(self.vortex_box, "Jumlah lengan", self.arms, 3, 24).pack(fill="x", pady=2)
-        Slider(self.vortex_box, "Putaran (twist)", self.twist, 0.08, 0.40, 0.01, "{:.2f}").pack(fill="x", pady=2)
-        Slider(self.vortex_box, "Jarak antar lengan", self.gap, 0.8, 2.0, 0.05, "{:.2f}").pack(fill="x", pady=2)
-        Slider(self.vortex_box, "Radius luar", self.outer_radius, 400, 760, 10).pack(fill="x", pady=2)
-        ttk.Checkbutton(self.vortex_box, text="Karakter tegak (tidak mengikuti spiral)", variable=self.upright).pack(
-            anchor="w"
-        )
-        r = ttk.Frame(self.vortex_box)
-        r.pack(fill="x", pady=(4, 0))
-        ttk.Label(r, text="Karakter pusat:").pack(side="left")
-        ttk.Entry(r, textvariable=self.core_char, width=4).pack(side="left", padx=6)
-        ttk.Label(r, text="(kosong = tanpa)", foreground="gray").pack(side="left")
 
         self.glyph_box = ttk.LabelFrame(f, text="Opsi isi huruf", padding=8)
         r = ttk.Frame(self.glyph_box)
@@ -399,13 +370,6 @@ class App(tk.Tk):
             hx.grid(row=i, column=2)
             self.swatches[key] = (sw, hx)
 
-        arms = ttk.LabelFrame(f, text="Warna lengan vortex", padding=6)
-        arms.pack(fill="x")
-        self.arms_row = ttk.Frame(arms)
-        self.arms_row.pack(side="left")
-        ttk.Button(arms, text="+", width=3, command=self._add_arm).pack(side="left", padx=(8, 2))
-        ttk.Button(arms, text="-", width=3, command=self._del_arm).pack(side="left")
-
         adj = ttk.LabelFrame(f, text="Penyesuaian semua warna", padding=6)
         adj.pack(fill="x", pady=8)
         Slider(adj, "Geser hue (derajat)", self.hue, -180, 180, 5).pack(fill="x")
@@ -474,7 +438,7 @@ class App(tk.Tk):
         self.status.config(text=msg)
 
     def _on_mode(self):
-        boxes = {"eye": self.eye_box, "vortex": self.vortex_box, "glyphfill": self.glyph_box}
+        boxes = {"eye": self.eye_box, "glyphfill": self.glyph_box}
         for box in boxes.values():
             box.pack_forget()
         boxes[self.mode.get()].pack(fill="x", pady=10)
@@ -577,36 +541,12 @@ class App(tk.Tk):
             c = getattr(self.theme, key)
             sw.set(c)
             hx.config(text=rgb_to_hex(c))
-        for w in self.arms_row.winfo_children():
-            w.destroy()
-        for i, c in enumerate(self.theme.arms):
-            Swatch(self.arms_row, c, lambda i=i: self._pick_arm(i)).pack(side="left", padx=2)
 
     def _pick_color(self, key):
         cur = rgb_to_hex(getattr(self.theme, key))
         rgb, hx = colorchooser.askcolor(color=cur, title="Pilih warna", parent=self)
         if hx:
             setattr(self.theme, key, hex_to_rgb(hx))
-            self._refresh_swatches()
-            self._changed()
-
-    def _pick_arm(self, i):
-        cur = rgb_to_hex(self.theme.arms[i])
-        rgb, hx = colorchooser.askcolor(color=cur, title="Warna lengan", parent=self)
-        if hx:
-            self.theme.arms[i] = hex_to_rgb(hx)
-            self._refresh_swatches()
-            self._changed()
-
-    def _add_arm(self):
-        if len(self.theme.arms) < 8:
-            self.theme.arms.append(self.theme.accent)
-            self._refresh_swatches()
-            self._changed()
-
-    def _del_arm(self):
-        if len(self.theme.arms) > 1:
-            self.theme.arms.pop()
             self._refresh_swatches()
             self._changed()
 
@@ -646,12 +586,6 @@ class App(tk.Tk):
         o.density = int(self.density.get())
         o.orb_count = int(self.orb_count.get())
         o.bg_chars = self.bg_chars.get()
-        o.arms = int(self.arms.get())
-        o.twist = float(self.twist.get())
-        o.gap = float(self.gap.get())
-        o.outer_radius = float(self.outer_radius.get())
-        o.upright = self.upright.get()
-        o.core_char = self.core_char.get()
         o.big_char = self.big_char.get().strip()[:1]
         o.fill_size = next((k for k, v in FILL_SIZE_LABELS.items() if v == self.fill_size.get()), d_fill_size())
         o.fill_max = int(self.fill_max.get())
@@ -688,12 +622,6 @@ class App(tk.Tk):
             self.density.set(o.density)
             self.orb_count.set(o.orb_count)
             self.bg_chars.set(o.bg_chars)
-            self.arms.set(o.arms)
-            self.twist.set(o.twist)
-            self.gap.set(o.gap)
-            self.outer_radius.set(int(o.outer_radius))
-            self.upright.set(o.upright)
-            self.core_char.set(o.core_char)
             self.big_char.set(o.big_char)
             self.fill_size.set(FILL_SIZE_LABELS.get(o.fill_size, FILL_SIZE_LABELS[d_fill_size()]))
             self.fill_max.set(o.fill_max)

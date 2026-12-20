@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "options": {
+    "mode": "eye",
+    "seed": 6,
+    "font_path": "",
+    "font_index": 0,
+    "kanji_set": "joyo+jinmei",
+    "use_hiragana": true,
+    "use_katakana": true,
+    "use_kanji": true,
+    "weights": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "extra_chars": "",
+    "theme": {
+      "name": "Sakura",
+      "bg": "#140A10",
+      "accent": "#FF8CB4",
+      "sclera": "#FFF0F5",
+      "iris_outer": "#C84678",
+      "iris_inner": "#FFBED7",
+      "pupil": "#3C3137",
+      "highlight": "#FFFFFF",
+      "outline": "#F1E2E7",
+      "ring": "#B8ABB0",
+      "ray": "#776B70",
+      "orb_alt": "#F3E4EA",
+      "bg_chars": "#2C2127",
+      "core_glow": "#FF8CB4",
+      "core_char": "#FFF1F6",
+      "arms": [
+        "#FFE8F0",
+        "#FF96BE",
+        "#CD5587"
+      ]
+    },
+    "circle": true,
+    "export_size": 1024,
+    "min_size": 0,
+    "safe_zone": "off",
+    "safe_margin": null,
+    "ornaments": "full",
+    "density": 20000,
+    "orb_count": 22,
+    "bg_chars": false,
+    "arms": 9,
+    "twist": 0.18,
+    "gap": 1.05,
+    "outer_radius": 560.0,
+    "upright": false,
+    "core_char": "渦",
+    "big_char": "",
+    "fill_size": "random",
+    "fill_max": 34,
+    "fill_attempts": 40000,
+    "fill_accent": 0.0,
+    "outline_accent": false
+  }
+}

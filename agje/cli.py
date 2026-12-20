@@ -77,29 +77,11 @@ def to_cli(o, out=None):
             a += ["--fill-accent", f"{o.fill_accent:g}"]
         if o.outline_accent:
             a.append("--outline-accent")
-    else:
-        a += [
-            "--arms",
-            str(o.arms),
-            "--twist",
-            f"{o.twist:g}",
-            "--gap",
-            f"{o.gap:g}",
-            "--outer-radius",
-            f"{o.outer_radius:g}",
-            "--core-char",
-            o.core_char,
-        ]
-        if o.upright:
-            a.append("--upright")
     base = PRESETS.get(o.theme.name) or PRESETS[DEFAULT_THEME]
     a += ["--theme", base.name]
     for k in COLOR_KEYS:
         if tuple(getattr(o.theme, k)) != tuple(getattr(base, k)):
             a += ["--color", f"{k}={rgb_to_hex(getattr(o.theme, k))}"]
-    if [tuple(c) for c in o.theme.arms] != [tuple(c) for c in base.arms]:
-        for c in o.theme.arms:
-            a += ["--arm-color", rgb_to_hex(c)]
     if out:
         a += ["--out", out]
     return shlex.join(a)
@@ -131,7 +113,6 @@ def _common(p):
     g.add_argument(
         "--color", action="append", metavar="KUNCI=#HEX", help="ubah satu warna. Kunci: " + ", ".join(COLOR_KEYS)
     )
-    g.add_argument("--arm-color", action="append", metavar="#HEX", help="warna lengan vortex (boleh berulang)")
     g.add_argument("--hue", type=float, help="geser hue (derajat, -180..180)")
     g.add_argument("--sat", type=float, help="pengali saturasi (1 = tetap)")
     g.add_argument("--bright", type=float, help="pengali kecerahan (1 = tetap)")
@@ -182,15 +163,6 @@ def build_parser():
     )
     pe.add_argument("--orb-count", type=int)
     pe.add_argument("--bg-chars", action="store_true")
-
-    pv = sub.add_parser("vortex", help="pusaran spiral dengan kesan masuk ke dalam", **sk)
-    _common(pv)
-    pv.add_argument("--arms", type=int)
-    pv.add_argument("--twist", type=float)
-    pv.add_argument("--gap", type=float)
-    pv.add_argument("--outer-radius", type=float)
-    pv.add_argument("--upright", action="store_true")
-    pv.add_argument("--core-char", help="karakter di pusat ('' untuk mematikan)")
 
     pg = sub.add_parser("glyphfill", help="huruf besar yang goresannya diisi huruf kecil", **sk)
     _common(pg)
@@ -250,11 +222,7 @@ def options_from_args(args, mode):
         seed = ns["random_theme"] if ns["random_theme"] >= 0 else ns.get("seed", 1)
         t = random_theme(seed)
     if "accent" in ns:
-        new, old = hex_to_rgb(ns["accent"]), tuple(t.accent)
-        t.accent = new
-        if tuple(t.core_glow) == old:
-            t.core_glow = new
-        t.arms = [new if tuple(c) == old else c for c in t.arms]
+        t.accent = hex_to_rgb(ns["accent"])
     for item in ns.get("color", []):
         if "=" not in item:
             raise SystemExit(f"--color harus berbentuk kunci=#hex, bukan {item!r}")
@@ -262,8 +230,6 @@ def options_from_args(args, mode):
         if k not in COLOR_KEYS:
             raise SystemExit(f"Kunci warna tidak dikenal: {k}. Pilihan: {', '.join(COLOR_KEYS)}")
         setattr(t, k, hex_to_rgb(v))
-    if ns.get("arm_color"):
-        t.arms = [hex_to_rgb(c) for c in ns["arm_color"]]
     t = t.adjusted(ns.get("hue", 0.0), ns.get("sat", 1.0), ns.get("bright", 1.0))
     o.theme = t
 
@@ -279,11 +245,6 @@ def options_from_args(args, mode):
         "ornaments",
         "density",
         "orb_count",
-        "arms",
-        "twist",
-        "gap",
-        "outer_radius",
-        "core_char",
         "big_char",
         "fill_size",
         "fill_max",
@@ -298,7 +259,7 @@ def options_from_args(args, mode):
     for flag, attr in (("no_hiragana", "use_hiragana"), ("no_katakana", "use_katakana"), ("no_kanji", "use_kanji")):
         if ns.get(flag):
             setattr(o, attr, False)
-    for flag in ("circle", "bg_chars", "upright", "outline_accent"):
+    for flag in ("circle", "bg_chars", "outline_accent"):
         if ns.get(flag):
             setattr(o, flag, True)
     if "weights" in ns:

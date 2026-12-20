@@ -6,20 +6,20 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ![GUI](docs/gui.png)
 
-**Versi 0.7.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
+**Versi 0.8.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
 
 | Mata | Mata (bulat) | Mata (washi) |
 |---|---|---|
 | ![](examples/eye-hinomaru.png) | ![](examples/eye-sakura-circle.png) | ![](examples/eye-washi.png) |
 
-| Vortex | Vortex (bulat) | Vortex (font serif) |
+| Isi huruf | Isi huruf (bulat) | Isi huruf (font serif) |
 |---|---|---|
-| ![](examples/vortex-hinomaru.png) | ![](examples/vortex-neon-circle.png) | ![](examples/vortex-ukiyoe-serif.png) |
+| ![](examples/glyphfill-hinomaru.png) | ![](examples/glyphfill-sakura-circle.png) | ![](examples/glyphfill-washi-serif.png) |
 
 ## Fitur
 
-- **Tiga desain:** `eye` (mata dari karakter, tanpa alis, dengan ornamen luar),
-  `vortex` (pusaran spiral dengan kesan masuk ke dalam), dan `glyphfill` (satu huruf besar
+- **Dua desain:** `eye` (mata dari karakter, tanpa alis, dengan ornamen luar)
+  dan `glyphfill` (satu huruf besar
   yang goresannya diisi huruf-huruf kecil di dalam bentuk huruf (isi area); ukuran pengisi acak atau menurut
   kedalaman goresan, aksen merah opsional).
 - **GUI:** preview langsung, galeri 6 variasi (susunan atau warna), simpan PNG,
@@ -28,7 +28,7 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
   face di dalam file `.ttc`. Tiap font ditampilkan dengan persentase cakupan kanjinya.
   Karakter yang tidak ada di font otomatis dilewati, jadi tidak muncul kotak kosong.
 - **Tab Warna:** 15 preset (Hinomaru `#BC002D`, Sakura, Ukiyo-e, Washi, Neon, Emas, dll.),
-  setiap warna bisa diubah, warna lengan vortex bisa ditambah/dikurangi, geser
+  setiap warna bisa diubah, geser
   hue/saturasi/kecerahan, dan tombol tema acak.
 - **Karakter:** hiragana 46 + katakana 46 (dasar), kanji joyo (2136) + jinmeiyo (862),
   atur proporsi tiap kelompok, dan tambah karakter sendiri.
@@ -62,7 +62,7 @@ GUI memakai Tkinter:
 python gui.py
 ```
 
-1. Tab **Desain**: pilih Mata, Vortex, atau Isi huruf, atur seed dan opsi desain.
+1. Tab **Desain**: pilih Mata atau Isi huruf, atur seed dan opsi desain.
    Kotak **Zona aman**: pilih Persegi atau Bulat (margin bawaan 8% dan 6%, bisa diubah).
    Garis panduan di preview: biru = batas potong bulat, kuning = zona aman (tidak ikut tersimpan).
    Kotak **Ekspor**: pilih ukuran simpan.
@@ -70,7 +70,7 @@ python gui.py
 2. Tab **Font & Karakter**: pilih font dari daftar (kolom cari tersedia), atur karakter.
 3. Tab **Warna**: pilih preset atau ubah warna satu per satu.
 4. **Buat preview** (mode mata butuh beberapa detik; ada tombol Batalkan).
-   Centang **Auto-preview** agar otomatis memperbarui, paling nyaman untuk vortex.
+   Centang **Auto-preview** agar otomatis memperbarui (tiap perubahan memicu render ulang beberapa detik).
 5. **Galeri variasi**: buat 6 variasi (seed acak atau warna acak), klik salah satu untuk
    memakainya, lalu **Simpan PNG**.
 
@@ -78,10 +78,10 @@ python gui.py
 
 ```bash
 python nirmana.py eye --theme Sakura --seed 5 --circle
-python nirmana.py vortex --safe-zone circle --safe-margin 6
+python nirmana.py eye --safe-zone circle --safe-margin 6
 python nirmana.py glyphfill --big-char 愛 --fill-size depth --fill-accent 0.15 --outline-accent
-python nirmana.py vortex --theme Neon --arms 12 --twist 0.22
-python nirmana.py vortex --font-name "Noto Serif CJK JP Bold" --random-theme 7
+python nirmana.py glyphfill --theme Neon --big-char 渦 --fill-attempts 60000
+python nirmana.py glyphfill --font-name "Noto Serif CJK JP Bold" --random-theme 7
 python nirmana.py eye --theme Emas --color accent=#FF8800 --hue 20
 python nirmana.py fonts --search gothic
 python nirmana.py --help
@@ -100,7 +100,6 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 | `--random-theme [SEED]` | Tema warna acak |
 | `--accent "#hex"` | Warna aksen, default `#BC002D` |
 | `--color KUNCI=#hex` | Ubah satu warna (boleh berulang), kunci ada di `--help` |
-| `--arm-color "#hex"` | Warna lengan vortex (boleh berulang) |
 | `--hue` `--sat` `--bright` | Penyesuaian semua warna |
 | `--kanji` | `joyo+jinmei` (default), `joyo`, `jinmei`, `kokuji` |
 | `--no-hiragana` `--no-katakana` `--no-kanji` | Matikan kelompok karakter |
@@ -114,7 +113,6 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 | `--preset FILE` | Muat pengaturan dari preset JSON buatan GUI |
 
 Khusus `eye`: `--ornaments none|rings|full`, `--density`, `--orb-count`, `--bg-chars`.
-Khusus `vortex`: `--arms`, `--twist`, `--gap`, `--outer-radius`, `--upright`, `--core-char`.
 Khusus `glyphfill`: `--big-char` (satu huruf; kosong = acak), `--fill-size random|depth`, `--fill-max` (px),
 `--fill-attempts` (kepadatan), `--fill-accent PORSI` (0 sampai 0,5), `--outline-accent`. Ukuran pengisi
 terkecil memakai `--min-size` (0 = 6 px).
@@ -135,7 +133,7 @@ terkecil memakai `--min-size` (0 = 6 px).
 ├── gui.py              # buka GUI
 ├── nirmana.py          # CLI
 ├── agje/
-│   ├── core.py         # mesin render (eye, vortex)
+│   ├── core.py         # mesin render (eye)
 │   ├── glyphfill.py    # bentuk glyphfill (huruf besar diisi huruf kecil)
 │   ├── themes.py       # tema warna dan preset
 │   ├── fonts.py        # pemindaian font Jepang
@@ -175,7 +173,7 @@ Asal data kanji dan catatan font: [docs/DATA.md](docs/DATA.md). Panduan upload d
 - **Daftar font kosong / "Font Jepang tidak ketemu":** pasang font Jepang atau taruh di `fonts/`.
 - **Kanji tertentu tidak muncul:** font belum mencakupnya (lihat persentase di daftar font).
 - **Zona aman membuat gambar lebih kecil:** memang begitu; isi dikecilkan sekitar pusat sampai muat. Kecilkan margin atau matikan zona aman bila tidak perlu. Pada desain bawaan skalanya sekitar 0,85 sampai 0,89, jadi karakter ikut mengecil dengan perbandingan yang sama.
-- **Preview mata lambat:** turunkan **Kepadatan** atau pakai vortex untuk eksplorasi cepat.
+- **Preview mata lambat:** turunkan **Kepadatan** (mis. 100.000) untuk eksplorasi cepat.
 
 ## Lisensi
 

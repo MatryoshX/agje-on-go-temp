@@ -1,4 +1,4 @@
-"""Mesin render nirmana: mode eye, vortex, dan glyphfill. Dipakai oleh CLI dan GUI."""
+"""Mesin render nirmana: mode eye dan glyphfill. Dipakai oleh CLI dan GUI."""
 
 import math
 import random
@@ -21,7 +21,6 @@ SAFE_ZONES = ("off", "square", "circle")
 SAFE_DEFAULT_MARGIN = {"square": 8.0, "circle": 6.0}  # bawaan tiap bentuk (persen)
 SAFE_MAX_MARGIN = 30.0
 FIT_PAD = 3.0  # px cadangan: jangkauan kernel LANCZOS saat memperkecil
-GLYPH_REACH = 0.75  # jari-jari (x ukuran) lingkaran yang pasti memuat satu huruf, termasuk saat diputar
 BG_FIELD_RADIUS = 500  # batas karakter latar mata saat zona aman aktif (= tepi luar cincin)
 
 
@@ -47,7 +46,7 @@ class Cancelled(Exception):
 
 @dataclass
 class Options:
-    mode: str = "eye"  # "eye" | "vortex" | "glyphfill"
+    mode: str = "eye"  # "eye" | "glyphfill"
     seed: int = 1
     # font
     font_path: str = ""  # kosong = otomatis
@@ -64,7 +63,7 @@ class Options:
     # umum
     circle: bool = False
     export_size: int = 1024  # sisi PNG saat disimpan; render() selalu 1024, ukuran diterapkan oleh export.save_png
-    min_size: int = 0  # 0 = bawaan mode (eye 7, vortex 5)
+    min_size: int = 0  # 0 = bawaan mode (eye 7, isi huruf 6)
     # zona aman: isi gambar diperkecil bila perlu agar tidak keluar dari zona
     safe_zone: str = "off"  # "off" | "square" | "circle"
     safe_margin: float | None = None  # persen sisi; None = bawaan bentuknya (8 persegi, 6 bulat)
@@ -73,13 +72,6 @@ class Options:
     density: int = 400000
     orb_count: int = 22
     bg_chars: bool = False
-    # vortex
-    arms: int = 9
-    twist: float = 0.18
-    gap: float = 1.05
-    outer_radius: float = 560.0
-    upright: bool = False
-    core_char: str = "渦"
     # glyphfill (CP5): huruf besar sebagai cetakan, goresannya diisi huruf kecil
     big_char: str = ""  # kosong = acak dari ketiga jenis huruf
     fill_size: str = "random"  # "random" | "depth"
@@ -105,11 +97,17 @@ class Options:
     @classmethod
     def from_dict(cls, d):
         """Bangun Options dari dict preset. Bidang yang tidak dikenal diabaikan; preset yang tidak bisa
-        dirender lagi (mode glyphfill ikuti goresan, dihapus di 0.7.0) ditolak dengan pesan jelas."""
+        dirender lagi (mode glyphfill ikuti goresan, dihapus di 0.7.0; desain vortex, dihapus di 0.8.0) ditolak
+        dengan pesan jelas."""
         if d.get("fill_mode") == "stroke":
             raise ValueError(
                 "Preset ini memakai mode glyphfill 'ikuti goresan' yang sudah dihapus di versi 0.7.0. "
                 "Buat preset baru dengan mode isi area."
+            )
+        if d.get("mode") == "vortex":
+            raise ValueError(
+                "Preset ini memakai desain vortex yang sudah dihapus di versi 0.8.0. "
+                "Buat preset baru dengan desain mata atau glyphfill."
             )
         o = cls()
         names = {f.name for f in fields(cls)}
@@ -420,71 +418,6 @@ def render_eye(opts, theme, picker, get_font, rng, prog, ext):
 
 
 # --------------------------------------------------------------------------
-# MODE VORTEX
-# --------------------------------------------------------------------------
-def render_vortex(opts, theme, picker, get_font, rng, prog, ext):
-    """Spiral logaritmik: ukuran karakter sebanding dengan jarak dari pusat."""
-    A, b, R0 = max(1, opts.arms), opts.twist, opts.outer_radius
-    min_size = opts.min_size or 5
-    safe = opts.safe_zone != "off"
-    bg = np.array(theme.bg, np.float32)
-    arms_col = theme.arms or [theme.accent]
-    k = (1 - math.exp(-2 * math.pi * b)) / (A * opts.gap)  # ukuran = k * r
-    r_min = min_size / k
-
-    img = Image.new("RGB", (S, S), tuple(theme.bg))
-    theta_max = math.log(R0 / r_min) / b if R0 > r_min else 0
-    placed = 0
-    for arm in range(A):
-        prog(arm / A, f"Lengan {arm + 1}/{A}")
-        phase = 2 * math.pi * arm / A
-        col_base = np.array(arms_col[arm % len(arms_col)], np.float32)
-        th = 0.0
-        while th < theta_max:
-            r = R0 * math.exp(-b * th)
-            ang = th + phase
-            x, y = CX + r * math.cos(ang), CY + r * math.sin(ang)
-            sz = int(round(k * r))
-            if sz >= min_size and -sz < x < S + sz and -sz < y < S + sz:
-                if safe and math.hypot(x - CX, y - CY) + GLYPH_REACH * sz > S / 2:
-                    th += k  # zona aman: huruf yang menyentuh tepi kanvas dibuang, bukan dipotong
-                    continue
-                depth = (r / R0) ** 0.55
-                wave = 0.82 + 0.18 * math.sin(math.log(r) * 14 + phase)
-                bright = (0.18 + 0.82 * depth) * wave * rng.uniform(0.9, 1.08)
-                c = tuple(int(v) for v in np.clip(bg + (col_base - bg) * bright, 0, 255))
-                ch = picker()
-                if opts.upright:
-                    rot = 0.0
-                else:
-                    dr = -b * r
-                    tx = dr * math.cos(ang) - r * math.sin(ang)
-                    ty = dr * math.sin(ang) + r * math.cos(ang)
-                    rot = -math.degrees(math.atan2(ty, tx))
-                box = int(sz * 1.7) + 4
-                m = Image.new("L", (box, box), 0)
-                ImageDraw.Draw(m).text((box / 2, box / 2), ch, font=get_font(sz), fill=255, anchor="mm")
-                if rot:
-                    m = m.rotate(rot, resample=Image.BICUBIC)
-                img.paste(c, (int(x - box / 2), int(y - box / 2)), m)
-                ext.add_disc(x, y, GLYPH_REACH * sz)
-                placed += 1
-            th += k
-
-    # cahaya di ujung terowongan
-    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
-    g = np.exp(-((np.hypot(xx - CX, yy - CY) / (r_min * 0.75)) ** 2))[:, :, None] * 0.9
-    arr = np.asarray(img, np.float32) * (1 - g) + np.array(theme.core_glow, np.float32) * g
-    img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
-    if opts.core_char:
-        ImageDraw.Draw(img).text(
-            (CX, CY), opts.core_char, font=get_font(max(8, int(r_min * 1.05))), fill=tuple(theme.core_char), anchor="mm"
-        )
-    prog(1.0, f"Selesai: {placed} karakter")
-    return img
-
-
-# --------------------------------------------------------------------------
 def render(opts, progress=None, cancel=None):
     """Render satu gambar 1024x1024. progress(frac, pesan); cancel: threading.Event.
 
@@ -524,8 +457,6 @@ def _draw(opts, progress, cancel):
 
     if opts.mode == "eye":
         img = render_eye(opts, theme, picker, get_font, rng, prog, ext)
-    elif opts.mode == "vortex":
-        img = render_vortex(opts, theme, picker, get_font, rng, prog, ext)
     elif opts.mode == "glyphfill":
         validate_glyphfill(opts)
         img = render_glyphfill(opts, theme, picker, get_font, rng, prog, ext, allowed, S)

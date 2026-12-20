@@ -3,6 +3,13 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.8.0 (2026-12-19)
+
+- Dihapus: desain `vortex` (perintah `vortex` dan opsi `--arms`, `--twist`, `--gap`, `--outer-radius`, `--upright`, `--core-char`, `--arm-color`; pilihan **Vortex**, kotak opsinya, dan palet warna lengan di GUI), serta slot warna tema khusus vortex (`arms`, `core_glow`, `core_char`). Sisa proyek: desain mata dan isi huruf (`glyphfill`).
+- Hasil mata dan isi huruf identik bit-demi-bit dengan 0.7.0 (44 kasus render, termasuk semua tema dan tema acak).
+- Preset lama tetap terbaca (versi preset tetap 1): preset berdesain vortex ditolak dengan pesan jelas; bidang vortex di preset mata atau isi huruf diabaikan tanpa peringatan karena tidak memengaruhi hasil.
+- Contoh di README: tiga gambar vortex diganti tiga contoh isi huruf (`examples/glyphfill-*.png`).
+
 ## 0.7.0 (2026-12-19)
 
 - Dihapus: mode `glyphfill` mengikuti goresan (`--fill-mode`, `--stroke-layout`, `--stroke-orient`, `--skeleton`), backend scikit-image (`requirements-extra.txt`), tombol "Bandingkan A dan B", tab **Goresan**, dan latar transparan (`--transparent`, kotak centang di GUI). `glyphfill` kini hanya mode isi area.

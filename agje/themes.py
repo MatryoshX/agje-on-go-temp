@@ -2,7 +2,7 @@
 
 import colorsys
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 Color = tuple  # (r, g, b), 0-255
 
@@ -45,8 +45,6 @@ COLOR_FIELDS = [
     ("ray", "Ornamen: sinar"),
     ("orb_alt", "Ornamen: orb alternatif"),
     ("bg_chars", "Karakter latar (redup)"),
-    ("core_glow", "Vortex: cahaya pusat"),
-    ("core_char", "Vortex: karakter pusat"),
 ]
 COLOR_KEYS = [k for k, _ in COLOR_FIELDS]
 
@@ -66,16 +64,12 @@ class Theme:
     ray: Color = (110, 110, 130)
     orb_alt: Color = (230, 230, 238)
     bg_chars: Color = (30, 30, 42)
-    core_glow: Color = RED
-    core_char: Color = (255, 235, 238)
-    arms: list = field(default_factory=lambda: [(240, 240, 246), RED, (150, 150, 165)])
 
     # ---- serialisasi ----
     def to_dict(self):
         d = {"name": self.name}
         for k in COLOR_KEYS:
             d[k] = rgb_to_hex(getattr(self, k))
-        d["arms"] = [rgb_to_hex(c) for c in self.arms]
         return d
 
     @classmethod
@@ -85,8 +79,6 @@ class Theme:
         for k in COLOR_KEYS:
             if k in d:
                 setattr(t, k, hex_to_rgb(d[k]) if isinstance(d[k], str) else tuple(d[k]))
-        if d.get("arms"):
-            t.arms = [hex_to_rgb(c) if isinstance(c, str) else tuple(c) for c in d["arms"]]
         return t
 
     def copy(self):
@@ -108,11 +100,10 @@ class Theme:
         t = self.copy()
         for k in COLOR_KEYS:
             setattr(t, k, adj(getattr(t, k)))
-        t.arms = [adj(c) for c in t.arms]
         return t
 
 
-def make(name, bg, sclera, iris_outer, iris_inner, accent, arms, **over):
+def make(name, bg, sclera, iris_outer, iris_inner, accent, **over):
     """Buat tema; warna lain diturunkan otomatis dari bg dan sclera."""
     t = Theme(
         name=name,
@@ -121,7 +112,6 @@ def make(name, bg, sclera, iris_outer, iris_inner, accent, arms, **over):
         iris_outer=iris_outer,
         iris_inner=iris_inner,
         accent=accent,
-        arms=list(arms),
         pupil=_clamp(lerp(bg, sclera, 0.17)),
         highlight=(255, 255, 255),
         outline=_clamp(lerp(bg, sclera, 0.94)),
@@ -129,15 +119,12 @@ def make(name, bg, sclera, iris_outer, iris_inner, accent, arms, **over):
         ray=_clamp(lerp(bg, sclera, 0.42)),
         orb_alt=_clamp(lerp(bg, sclera, 0.95)),
         bg_chars=_clamp(lerp(bg, sclera, 0.10)),
-        core_glow=accent,
-        core_char=_clamp(lerp(accent, (255, 255, 255), 0.88)),
     )
     for k, v in over.items():
         setattr(t, k, v)
     return t
 
 
-_W = (240, 240, 246)
 _BG = (8, 8, 12)
 _S = (242, 242, 248)
 
@@ -148,12 +135,12 @@ def _add(t):
     PRESETS[t.name] = t
 
 
-_add(make("Hinomaru", _BG, _S, (140, 0, 34), RED, RED, [_W, RED, (150, 150, 165)]))
-_add(make("Teal", _BG, _S, (25, 95, 185), (150, 250, 245), RED, [_W, RED, (150, 250, 245)]))
-_add(make("Amber", _BG, _S, (150, 60, 15), (255, 220, 110), RED, [_W, RED, (255, 220, 110)]))
-_add(make("Green", _BG, _S, (20, 120, 65), (190, 255, 140), RED, [_W, RED, (190, 255, 140)]))
-_add(make("Violet", _BG, _S, (90, 45, 175), (235, 170, 255), RED, [_W, RED, (235, 170, 255)]))
-_add(make("Red", _BG, _S, (150, 20, 35), (255, 150, 110), RED, [_W, RED, (255, 150, 110)]))
+_add(make("Hinomaru", _BG, _S, (140, 0, 34), RED, RED))
+_add(make("Teal", _BG, _S, (25, 95, 185), (150, 250, 245), RED))
+_add(make("Amber", _BG, _S, (150, 60, 15), (255, 220, 110), RED))
+_add(make("Green", _BG, _S, (20, 120, 65), (190, 255, 140), RED))
+_add(make("Violet", _BG, _S, (90, 45, 175), (235, 170, 255), RED))
+_add(make("Red", _BG, _S, (150, 20, 35), (255, 150, 110), RED))
 _add(
     make(
         "Sakura",
@@ -162,7 +149,6 @@ _add(
         (200, 70, 120),
         (255, 190, 215),
         (255, 140, 180),
-        [(255, 232, 240), (255, 150, 190), (205, 85, 135)],
     )
 )
 _add(
@@ -173,7 +159,6 @@ _add(
         (20, 50, 110),
         (90, 150, 200),
         RED,
-        [(240, 232, 210), RED, (90, 150, 200), (222, 172, 62)],
     )
 )
 _add(
@@ -184,7 +169,6 @@ _add(
         (40, 90, 40),
         (170, 215, 110),
         (205, 170, 60),
-        [(236, 244, 224), (140, 190, 90), (205, 170, 60)],
     )
 )
 _add(
@@ -195,8 +179,6 @@ _add(
         (70, 70, 70),
         (200, 200, 200),
         (255, 255, 255),
-        [(240, 240, 240), (150, 150, 150), (90, 90, 90)],
-        core_glow=(255, 255, 255),
     )
 )
 _add(
@@ -207,7 +189,6 @@ _add(
         (120, 0, 30),
         RED,
         RED,
-        [(38, 34, 34), RED, (90, 80, 76)],
         pupil=(20, 20, 22),
         highlight=(250, 244, 232),
         outline=(40, 36, 34),
@@ -215,7 +196,6 @@ _add(
         ray=(160, 150, 138),
         orb_alt=(60, 54, 52),
         bg_chars=(214, 204, 186),
-        core_char=(250, 244, 232),
     )
 )
 _add(
@@ -226,7 +206,6 @@ _add(
         (170, 0, 200),
         (0, 240, 255),
         (255, 0, 140),
-        [(0, 240, 255), (255, 0, 140), (255, 230, 0)],
     )
 )
 _add(
@@ -237,7 +216,6 @@ _add(
         (120, 80, 10),
         (255, 215, 100),
         (212, 175, 55),
-        [(245, 235, 205), (212, 175, 55), (160, 110, 30)],
     )
 )
 _add(
@@ -248,7 +226,6 @@ _add(
         (30, 70, 150),
         (160, 205, 255),
         (255, 255, 255),
-        [(240, 246, 255), (120, 170, 235), RED],
     )
 )
 _add(
@@ -259,7 +236,6 @@ _add(
         (110, 30, 120),
         (255, 160, 70),
         (255, 110, 60),
-        [(255, 238, 224), (255, 140, 60), (190, 70, 140)],
     )
 )
 
@@ -278,7 +254,7 @@ def random_theme(seed=None, light=None):
     def hsv(h, s, v):
         return _clamp(tuple(x * 255 for x in colorsys.hsv_to_rgb(h % 1.0, s, v)))
 
-    h1, h2, h3 = (h0 + o for o in offs)
+    h1, h2, _ = (h0 + o for o in offs)
     if light:
         bg, sclera = hsv(h0, 0.08, 0.93), hsv(h0, 0.4, 0.15)
     else:
@@ -286,8 +262,6 @@ def random_theme(seed=None, light=None):
     io = hsv(h1, rng.uniform(0.75, 1.0), rng.uniform(0.45, 0.7))
     ii = hsv(h1 + 0.03, rng.uniform(0.25, 0.7), 1.0)
     accent = hsv(h2, rng.uniform(0.75, 1.0), rng.uniform(0.75, 0.95))
-    third = hsv(h3, rng.uniform(0.4, 0.9), rng.uniform(0.8, 1.0))
-    arms = [sclera, accent, ii] if scheme != "triad" else [sclera, accent, third, ii]
     extra = {}
     if light:
         extra = dict(
@@ -298,9 +272,8 @@ def random_theme(seed=None, light=None):
             ray=hsv(h0, 0.15, 0.62),
             orb_alt=hsv(h0, 0.3, 0.22),
             bg_chars=hsv(h0, 0.1, 0.84),
-            core_char=hsv(h0, 0.05, 0.96),
         )
-    return make(f"Acak {seed if seed is not None else ''}".strip(), bg, sclera, io, ii, accent, arms, **extra)
+    return make(f"Acak {seed if seed is not None else ''}".strip(), bg, sclera, io, ii, accent, **extra)
 
 
 def get_theme(name):

@@ -162,7 +162,7 @@ class RenderTests(unittest.TestCase):
 
 class OptionsAndCliTests(unittest.TestCase):
     def test_old_preset_gets_defaults(self):
-        o = core.Options.from_dict({"mode": "vortex", "seed": 3})  # preset sebelum CP5
+        o = core.Options.from_dict({"mode": "eye", "seed": 3})  # preset sebelum CP5
         d = core.Options()
         self.assertEqual(
             (o.big_char, o.fill_size, o.fill_max, o.fill_accent), (d.big_char, d.fill_size, d.fill_max, d.fill_accent)

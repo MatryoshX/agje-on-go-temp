@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.5 | 2026-12-19 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.6 | 2026-12-19 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -8,12 +8,12 @@ yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guide
 ## 1. Ringkasan
 
 Generator profile picture bergaya nirmana dari karakter Jepang (hiragana, katakana, kanji): desain
-mata (`eye`) dan pusaran (`vortex`), 1024x1024 px, lewat antarmuka grafis (Tkinter) dan CLI.
+mata (`eye`) dan isi huruf (`glyphfill`), 1024x1024 px, lewat antarmuka grafis (Tkinter) dan CLI.
 
 **Arah baru (dokumen 1.4, 2026-12-19):** proyek dipersempit menjadi dua bentuk saja, `eye` dan `glyphfill`
 mode isi area, dengan `glyphfill` diperluas ke bentuk ikon (termasuk untuk logo aplikasi). Vortex, mode
-mengikuti goresan, dan latar transparan akan dihapus lewat CP8 dan CP9. Bagian lain dokumen ini tetap menggambarkan keadaan kode sampai CP yang bersangkutan selesai, lalu diperbarui di CP itu
-(bagian 3 sudah diperbarui di CP8).
+mengikuti goresan, dan latar transparan sudah dihapus lewat CP8 (v0.7.0) dan CP9 (v0.8.0). Riwayat di bagian 10
+tetap menyebut vortex apa adanya; bagian lain dokumen ini menggambarkan keadaan kode sekarang.
 
 ## 2. Konteks kerja
 
@@ -78,7 +78,7 @@ mengikuti goresan, dan latar transparan akan dihapus lewat CP8 dan CP9. Bagian l
 | CP6 | 0.5.0 | Mode **mengikuti goresan** pada `glyphfill`: penipisan garis tengah dengan backend A (algoritma sendiri, tanpa dependensi baru) dan B (`scikit-image`, ekstra opsional), pilihan backend dan perbandingannya di GUI (sekitar 400 sampai 450 baris) | Tanpa scikit-image program berjalan penuh dengan A; dengan scikit-image B dapat dipilih; garis tengah terhubung dan berada di dalam huruf (tes sifat, bukan kesamaan piksel); CI punya jalur tanpa dan dengan ekstra; perbandingan A dan B (waktu, kesan hasil) dicatat |
 | CP7 | 0.6.0 | Ekspor: ukuran 1024, 512, 400 dan latar transparan tanpa potong bulat (sekitar 200 baris) | PNG keluar dengan ukuran yang dipilih; latar transparan terbukti lewat tes kanal alfa |
 | CP8 | 0.7.0 | **Diubah (2026-12-19).** Pangkas CP6 dan CP7: hapus mode mengikuti goresan (backend A dan B, `scikit-image`, `requirements-extra.txt`, jalur CI ekstra, tombol bandingkan, pilihan susunan dan arah huruf) dan opsi latar transparan (render dua kali dan perhitungan alfa). Ukuran simpan 1024/512/400, "Semua ukuran", dan potong bulat tetap. Lebih dari 300 baris dihapus; ukuran dikunci di awal CP | Mode eye dan isi area menghasilkan gambar **identik bit-demi-bit** dengan v0.6.0 (tanpa transparan); opsi yang dihapus hilang dari CLI, GUI, README, dan CHANGELOG mencatatnya; preset lama mengikuti keputusan di bagian 10 (mode goresan ditolak dengan pesan jelas, bidang yang dihapus diabaikan dengan peringatan; diuji dengan fixture); `check.py` OK; CI dua job hijau |
-| CP9 | 0.8.0 | **Diubah (2026-12-19).** Pangkas vortex: kode, tes, tiga gambar contoh `vortex-*`, `nirmana.py`, README, dan panduan; preset lama berdesain vortex ditolak dengan pesan jelas (bagian 10). Ukuran dikunci di awal CP | Mode eye dan isi area identik bit-demi-bit dengan v0.7.0; kata `vortex` tidak tersisa di kode dan dokumen pengguna; `check.py` OK |
+| CP9 | 0.8.0 | **Diubah (2026-12-19).** Pangkas vortex: kode (termasuk slot warna tema `arms`, `core_glow`, `core_char`), tes, `check.py`, `nirmana.py`, README, dan panduan; tiga gambar contoh `vortex-*` diganti tiga contoh `glyphfill`; preset lama berdesain vortex ditolak dengan pesan jelas (bagian 10). Sekitar 200 baris dihapus di `agje/`, dikunci di awal CP | Mode eye dan isi area identik bit-demi-bit dengan v0.7.0; kata `vortex` tidak tersisa di kode dan dokumen pengguna; `check.py` OK |
 | CP10 | 0.9.0 | **Diubah (2026-12-19).** `glyphfill` untuk ikon (isi area): cetakan berasal dari bentuk ikon, bukan huruf besar, lalu diisi huruf kecil yang tersedia. Sumber bentuk: set bentuk bawaan yang digambar lewat kode (daftar bentuk ditetapkan di awal CP) atau sumber lain yang tidak berasal dari gambar milik pengguna. Sekitar 250 baris, dikunci di awal CP | Ikon terbaca; pengisi tidak keluar dari bentuk ikon (tes); hasil sama untuk seed yang sama; patuh zona aman; tersedia di CLI dan GUI |
 | CP11 | 0.10.0 | **Baru (2026-12-19).** Ekspor set logo aplikasi: beberapa ukuran dari 16 sampai 1024 dan berkas `.ico`. Sekitar 150 baris; digabung ke CP10 bila ukuran gabungan masih wajar | `.ico` memuat semua ukuran yang dipilih; ukuran kecil diperiksa keterbacaannya |
 
@@ -121,8 +121,8 @@ file font di repo.
 | CP5 | Selesai (check.py OK, D1 sampai D12 sesuai; pratinjau sekitar 4 sampai 5 detik) | v0.4.0 | 2026-12-17 |
 | CP6 | Selesai (check.py OK, E1 sampai E9 sesuai, E10 empat job CI hijau) | v0.5.0 | 2026-12-17 |
 | CP7 | Selesai (check.py OK, F1 sampai F10 sesuai, CI hijau; fiturnya sebagian dihapus di CP8) | v0.6.0 | 2026-12-18 |
-| CP8 | Paket dikirim 2026-12-19 (menunggu verifikasi pemilik G1 sampai G8, commit, dan tag v0.7.0) | v0.7.0 | - |
-| CP9 | Diubah, direncanakan (pangkas vortex) | - | - |
+| CP8 | Selesai (check.py OK, G1 sampai G8 sesuai, CI hijau) | v0.7.0 | 2026-12-19 |
+| CP9 | Paket dikirim 2026-12-19 (menunggu verifikasi pemilik H1 sampai H8, commit, dan tag v0.8.0) | v0.8.0 | - |
 | CP10 | Diubah, direncanakan (`glyphfill` ikon) | - | - |
 | CP11 | Baru, direncanakan (ekspor logo aplikasi) | - | - |
 
@@ -355,6 +355,40 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   glyphfill, simpan semua ukuran, simpan dan muat preset, preset v0.6.0 berisi transparan (peringatan) dan berisi
   mode goresan (ditolak). BELUM diuji: workflow CI di GitHub (dua job), Python 3.10 sungguhan, GUI dan font sistem di
   komputer pemilik (Windows), dan `check.py` di Windows/macOS; itulah yang diverifikasi pemilik.
+
+- 2026-12-19, verifikasi CP8: `check.py` semua `[OK]`, G1 sampai G8 sesuai, CI hijau; commit `b35d616`, tag `v0.7.0`.
+
+- 2026-12-19, CP9 (versi 0.8.0; cakupan CP tidak berubah selain dua keputusan di bawah): (1) Dihapus: desain `vortex`
+  (`render_vortex`, opsi `arms`, `twist`, `gap`, `outer_radius`, `upright`, `core_char`; perintah `vortex` dan
+  `--arms`, `--twist`, `--gap`, `--outer-radius`, `--upright`, `--core-char`, `--arm-color` di CLI; radio Vortex,
+  kotak opsi, dan palet warna lengan di GUI) dan `GLYPH_REACH` yang hanya dipakai vortex. Keputusan pemilik
+  (2026-12-19): slot warna tema khusus vortex (`arms`, `core_glow`, `core_char`) **ikut dihapus** agar tidak ada
+  kode mati; tiga gambar contoh vortex di README **diganti tiga contoh `glyphfill`** (`examples/glyphfill-*.png`,
+  dibuat di sandbox dengan Noto CJK). `docs/gui.png` (tangkapan CP2 yang masih menampilkan slot vortex) dibuat ulang
+  dari GUI sungguhan di layar virtual. (2) Preset (versi tetap 1, tanpa migrasi): preset `mode: vortex` ditolak
+  dengan `ValueError` (CLI: `Gagal memuat preset`, GUI: dialog galat). Bidang vortex di preset mata atau isi huruf
+  (`arms` dan kawan-kawannya, serta `arms`, `core_glow`, `core_char` di dalam tema) diabaikan **tanpa** peringatan,
+  berbeda dari CP8: bidang itu hanya memengaruhi vortex, jadi hilangnya tidak mengubah hasil apa pun dan peringatan
+  akan menyesatkan. Fixture dibuat oleh kode v0.7.0 sendiri: `tests/fixtures/preset-v0.7.0-vortex.json` dan
+  `preset-v0.7.0-eye.json`. (3) Dua panggilan acak pada `random_theme` yang dulu dipakai warna lengan ketiga
+  dibuang bersama `third`; keduanya ada di akhir urutan, jadi tema acak tidak berubah (dibuktikan di bawah).
+  (4) `check.py`: uji render memakai `eye` dan `glyphfill` (bukan vortex dan glyphfill). `docs/GITHUB_GUIDE.md`:
+  contoh nama branch, pesan commit, dan pesan tag dinetralkan; baris `git rm` contoh diganti penanda umum.
+  Riwayat (CHANGELOG, ROADMAP bagian 10) sengaja tetap menyebut vortex. Kata `vortex` kini hanya tersisa di
+  penolakan preset (`core.py`), fixture dan tesnya, CHANGELOG, dan ROADMAP.
+  Tidak ada perubahan dependensi, format preset (versi 1), atau profil build.
+  Ukuran: di `agje/` 232 baris dihapus dan 25 ditambah (netto 207; perkiraan awal "sekitar 200" terpenuhi); tes 25
+  dihapus dan 29 ditambah. Rincian `agje/`: `cli.py` -39, `core.py` -69, `gui.py` -72, `themes.py` -27 (netto).
+  Diuji di sandbox Linux (Python 3.12.3, ruff 0.17.7, Pillow 13.0.0, Noto CJK): `ruff format` dan `ruff check`
+  bersih; 61 tes lulus; hasil render **identik bit-demi-bit** dengan v0.7.0 pada 44 kasus (SHA-256 piksel): mata dan
+  isi huruf pada semua 15 tema preset, 6 tema acak (termasuk tema terang), satu tema yang disesuaikan
+  (hue, saturasi, kecerahan) dengan potong bulat, zona aman, karakter latar, aksen, dan ukuran pengisi `depth`;
+  perintah contoh di README dijalankan; GUI sungguhan di layar virtual (Xvfb): tiga tab, tab Warna tanpa slot
+  vortex, preview mata dan galeri variasi warna. BELUM diuji: workflow CI di GitHub (dua job), Python 3.10 sungguhan,
+  GUI dan font sistem di komputer pemilik (Windows), tampilan README di GitHub, dan `check.py` di Windows/macOS;
+  itulah yang diverifikasi pemilik. Perhatikan: kesamaan bit-demi-bit hanya dibuktikan di sandbox dengan font Noto;
+  di Windows, bandingkan secara visual.
+
 
 ## 11. Glosarium singkat
 

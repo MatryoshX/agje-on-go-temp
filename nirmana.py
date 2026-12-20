@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Titik masuk CLI. Contoh: python nirmana.py vortex --theme Sakura --circle"""
+"""Titik masuk CLI. Contoh: python nirmana.py eye --theme Sakura --circle"""
 
 from agje.cli import main
 

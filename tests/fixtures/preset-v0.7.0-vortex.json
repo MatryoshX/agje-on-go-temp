@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "options": {
+    "mode": "vortex",
+    "seed": 5,
+    "font_path": "",
+    "font_index": 0,
+    "kanji_set": "joyo+jinmei",
+    "use_hiragana": true,
+    "use_katakana": true,
+    "use_kanji": true,
+    "weights": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "extra_chars": "",
+    "theme": {
+      "name": "Neon",
+      "bg": "#05050F",
+      "accent": "#FF008C",
+      "sclera": "#EBF5FF",
+      "iris_outer": "#AA00C8",
+      "iris_inner": "#00F0FF",
+      "pupil": "#2C2E38",
+      "highlight": "#FFFFFF",
+      "outline": "#DDE7F1",
+      "ring": "#A6ADB7",
+      "ray": "#666A74",
+      "orb_alt": "#E0E9F3",
+      "bg_chars": "#1C1D27",
+      "core_glow": "#FF008C",
+      "core_char": "#FFE0F1",
+      "arms": [
+        "#00F0FF",
+        "#FF008C",
+        "#FFE600"
+      ]
+    },
+    "circle": true,
+    "export_size": 1024,
+    "min_size": 0,
+    "safe_zone": "off",
+    "safe_margin": null,
+    "ornaments": "full",
+    "density": 400000,
+    "orb_count": 22,
+    "bg_chars": false,
+    "arms": 9,
+    "twist": 0.18,
+    "gap": 1.05,
+    "outer_radius": 560.0,
+    "upright": false,
+    "core_char": "渦",
+    "big_char": "",
+    "fill_size": "random",
+    "fill_max": 34,
+    "fill_attempts": 40000,
+    "fill_accent": 0.0,
+    "outline_accent": false
+  }
+}

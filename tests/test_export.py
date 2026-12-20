@@ -129,6 +129,25 @@ class CliAndPresetTests(unittest.TestCase):
             load_preset(os.path.join(FIXTURES, "preset-v0.6.0-stroke.json"))
         self.assertIn("ikuti goresan", str(cm.exception))
 
+    def test_v070_eye_preset_loads_silently(self):
+        """Fixture dibuat oleh kode v0.7.0: memuat bidang vortex (arms, twist, ...) yang kini diabaikan."""
+        notes = []
+        o = load_preset(os.path.join(FIXTURES, "preset-v0.7.0-eye.json"), warn=notes.append)
+        self.assertEqual((o.mode, o.seed, o.circle, o.theme.name), ("eye", 6, True, "Sakura"))
+        self.assertFalse(hasattr(o, "arms"))
+        self.assertFalse(hasattr(o.theme, "arms"))
+        self.assertEqual(notes, [])
+
+    def test_v070_vortex_preset_rejected(self):
+        with self.assertRaises(ValueError) as cm:
+            load_preset(os.path.join(FIXTURES, "preset-v0.7.0-vortex.json"))
+        self.assertIn("vortex", str(cm.exception))
+
+    def test_cli_rejects_vortex_command_and_flags(self):
+        for argv in (["vortex"], ["eye", "--arm-color", "#fff"], ["eye", "--arms", "9"], ["glyphfill", "--upright"]):
+            with self.subTest(argv), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                build_parser().parse_args(argv)
+
     def test_cli_preset_handling(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):

@@ -82,7 +82,7 @@ def check_git_hygiene():
 
 
 def check_render():
-    """Render vortex dan glyphfill ke folder sementara dan pastikan PNG 1024x1024 terbentuk."""
+    """Render eye dan glyphfill ke folder sementara dan pastikan PNG 1024x1024 terbentuk."""
     from agje import core, fonts
 
     try:
@@ -92,7 +92,7 @@ def check_render():
         return
     from PIL import Image
 
-    for mode, extra in (("vortex", []), ("glyphfill", ["--fill-attempts", "8000"])):
+    for mode, extra in (("eye", ["--density", "30000"]), ("glyphfill", ["--fill-attempts", "8000"])):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / f"{mode}.png"
             proc = subprocess.run(

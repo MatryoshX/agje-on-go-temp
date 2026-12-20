@@ -74,7 +74,7 @@ class ZoneGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(e.radius, 320)
 
     def test_old_preset_has_zone_off(self):
-        o = core.Options.from_dict({"mode": "vortex", "seed": 2})  # preset lama tanpa bidang zona aman
+        o = core.Options.from_dict({"mode": "eye", "seed": 2})  # preset lama tanpa bidang zona aman
         self.assertEqual((o.safe_zone, o.safe_margin), ("off", None))
         o2 = core.Options.from_dict(core.Options(safe_zone="circle", safe_margin=7.5).to_dict())
         self.assertEqual((o2.safe_zone, o2.safe_margin), ("circle", 7.5))
@@ -116,8 +116,8 @@ class RenderSafeZoneTests(unittest.TestCase):
     CASES = (
         ("eye", {"density": 30000}),
         ("eye", {"density": 30000, "bg_chars": True}),
-        ("vortex", {}),
-        ("vortex", {"outer_radius": 760, "upright": True}),
+        ("glyphfill", {"fill_attempts": 8000, "big_char": "\u611b"}),
+        ("glyphfill", {"fill_attempts": 8000, "fill_size": "depth", "outline_accent": True}),
     )
 
     def test_no_content_outside_zone(self):
@@ -144,14 +144,6 @@ class RenderSafeZoneTests(unittest.TestCase):
             core.render(opts)
         return made[-1]
 
-    def test_vortex_drops_characters_touching_canvas_edge(self):
-        """Mode zona aman tidak memotong huruf di tepi kanvas; tanpa zona aman, vortex bawaan memang memotong."""
-        safe = self._extent_of(core.Options(mode="vortex", safe_zone="circle"))
-        self.assertGreater(safe.radius, 300)
-        self.assertLessEqual(safe.radius, S / 2)
-        off = self._extent_of(core.Options(mode="vortex"))
-        self.assertGreater(off.radius, S / 2)
-
     def test_eye_background_field_is_bounded(self):
         """Karakter latar mata dibatasi ke cincin luar, jadi isi tidak mengecil menjadi persegi kecil."""
         o = core.Options(mode="eye", density=30000, bg_chars=True, safe_zone="circle")
@@ -159,18 +151,12 @@ class RenderSafeZoneTests(unittest.TestCase):
         o.safe_zone = "off"
         self.assertGreater(self._extent_of(o).radius, core.BG_FIELD_RADIUS + 100)
 
-    def test_off_does_not_shrink(self):
-        """Tanpa zona aman, vortex tetap menyentuh tepi kanvas seperti sebelum CP4."""
-        o = core.Options(mode="vortex")
-        content = content_mask(core.render(o), o)
-        self.assertTrue(content[:, 0].any() and content[:, -1].any() and content[0, :].any() and content[-1, :].any())
-
     def test_deterministic(self):
-        o = core.Options(mode="vortex", safe_zone="circle", seed=4)
+        o = core.Options(mode="eye", density=20000, safe_zone="circle", seed=4)
         self.assertEqual(core.render(o).tobytes(), core.render(o.copy()).tobytes())
 
     def test_circle_crop_combines(self):
-        o = core.Options(mode="vortex", safe_zone="circle", circle=True)
+        o = core.Options(mode="eye", density=20000, safe_zone="circle", circle=True)
         im = core.render(o)
         self.assertEqual((im.size, im.mode), ((S, S), "RGBA"))
 
@@ -181,7 +167,7 @@ class CliSafeZoneTests(unittest.TestCase):
         return options_from_args(args, args.cmd)
 
     def test_flags(self):
-        o = self._parse(["vortex", "--safe-zone", "circle", "--safe-margin", "5"])
+        o = self._parse(["eye", "--safe-zone", "circle", "--safe-margin", "5"])
         self.assertEqual((o.safe_zone, o.safe_margin), ("circle", 5.0))
         o = self._parse(["eye"])
         self.assertEqual((o.safe_zone, o.safe_margin), ("off", None))
