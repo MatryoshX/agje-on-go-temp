@@ -6,7 +6,7 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ![GUI](docs/gui.png)
 
-**Versi 0.8.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
+**Versi 0.9.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
 
 | Mata | Mata (bulat) | Mata (washi) |
 |---|---|---|
@@ -16,12 +16,18 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 |---|---|---|
 | ![](examples/glyphfill-hinomaru.png) | ![](examples/glyphfill-sakura-circle.png) | ![](examples/glyphfill-washi-serif.png) |
 
+| Ikon: gembok | Ikon: hati | Ikon: sakura |
+|---|---|---|
+| ![](examples/icon-padlock-hinomaru.png) | ![](examples/icon-heart-neon.png) | ![](examples/icon-sakura-washi.png) |
+
 ## Fitur
 
 - **Dua desain:** `eye` (mata dari karakter, tanpa alis, dengan ornamen luar)
   dan `glyphfill` (satu huruf besar
   yang goresannya diisi huruf-huruf kecil di dalam bentuk huruf (isi area); ukuran pengisi acak atau menurut
-  kedalaman goresan, aksen merah opsional).
+  kedalaman goresan, aksen merah opsional). Cetakannya bisa **bentuk ikon** (10 bentuk bawaan atau bentuk
+  buatan sendiri dari berkas JSON), cocok untuk logo aplikasi.
+- **Set logo aplikasi:** satu klik (atau `--logo-set`) menulis PNG 16 sampai 1024 px dan satu berkas `.ico`.
 - **GUI:** preview langsung, galeri 6 variasi (susunan atau warna), simpan PNG,
   simpan/muat preset, salin perintah CLI yang setara.
 - **Semua font Jepang di sistem** dipindai otomatis (Windows, macOS, Linux), termasuk
@@ -67,6 +73,8 @@ python gui.py
    Garis panduan di preview: biru = batas potong bulat, kuning = zona aman (tidak ikut tersimpan).
    Kotak **Ekspor**: pilih ukuran simpan.
    **Simpan PNG...** menulis satu ukuran; **Semua ukuran...** menulis ketiganya (`NAMA_1024.png`, `_512`, `_400`).
+   **Set logo (.ico)...** menulis `NAMA_16.png` sampai `NAMA_1024.png` dan `NAMA.ico`.
+   Di opsi Isi huruf, **Cetakan** memilih huruf besar atau bentuk ikon; **Muat JSON...** memakai bentuk buatan sendiri.
 2. Tab **Font & Karakter**: pilih font dari daftar (kolom cari tersedia), atur karakter.
 3. Tab **Warna**: pilih preset atau ubah warna satu per satu.
 4. **Buat preview** (mode mata butuh beberapa detik; ada tombol Batalkan).
@@ -108,6 +116,7 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 | `--circle` | Potong bulat (sudut di luar lingkaran transparan) |
 | `--size 1024\|512\|400` | Sisi PNG hasil (bawaan 1024); diperkecil dari render 1024 |
 | `--all-sizes` | Simpan ketiga ukuran sekaligus: `NAMA_1024.png`, `NAMA_512.png`, `NAMA_400.png` |
+| `--logo-set` | Simpan set logo aplikasi: `NAMA_16.png`, `_24`, `_32`, `_48`, `_64`, `_128`, `_256`, `_512`, `_1024` dan `NAMA.ico` (mengabaikan `--size` dan `--all-sizes`) |
 | `--safe-zone square\|circle` | Zona aman: perkecil isi agar tidak melewati zona persegi atau bulat (bawaan: mati) |
 | `--safe-margin PERSEN` | Margin zona aman dari tiap tepi, persen sisi kanvas (bawaan 8 untuk `square`, 6 untuk `circle`; 0 sampai 30) |
 | `--preset FILE` | Muat pengaturan dari preset JSON buatan GUI |
@@ -115,7 +124,26 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 Khusus `eye`: `--ornaments none|rings|full`, `--density`, `--orb-count`, `--bg-chars`.
 Khusus `glyphfill`: `--big-char` (satu huruf; kosong = acak), `--fill-size random|depth`, `--fill-max` (px),
 `--fill-attempts` (kepadatan), `--fill-accent PORSI` (0 sampai 0,5), `--outline-accent`. Ukuran pengisi
-terkecil memakai `--min-size` (0 = 6 px).
+terkecil memakai `--min-size` (0 = 6 px). Bentuk ikon: `--shape heart|star|shield|padlock|sakura|crescent|house|drop|cloud|bolt`
+atau `--shape-file bentuk.json`; keduanya menggantikan `--big-char`.
+
+### Bentuk ikon dan bentuk kustom
+
+Bentuk bawaan digambar lewat kode (`agje/shapes.py`), bukan dari gambar. Untuk bentuk sendiri, tulis berkas JSON berisi
+poligon (titik `[x, y]`, skala bebas, y ke bawah). `polygons` digabung, lalu `holes` dilubangi:
+
+```json
+{"polygons": [[[0, 0], [1, 0], [0.5, 0.9]]],
+ "holes": [[[0.4, 0.2], [0.6, 0.2], [0.5, 0.4]]]}
+```
+
+```bash
+python nirmana.py glyphfill --shape-file bentuk.json --logo-set --out output/logo.png
+```
+
+Bentuk diskalakan otomatis (sisi terpanjang 80% kanvas) dan dipusatkan. Pakai bentuk yang berbadan tebal: bagian
+yang sangat tipis tidak bisa diisi huruf. Karakter simbol dari font (mis. ★ atau ♥) juga bisa dipakai
+sebagai `--big-char` selama ada di font yang dipilih. Siluet dari gambar sendiri sengaja tidak didukung.
 
 ## Font
 
@@ -134,7 +162,9 @@ terkecil memakai `--min-size` (0 = 6 px).
 ├── nirmana.py          # CLI
 ├── agje/
 │   ├── core.py         # mesin render (eye)
-│   ├── glyphfill.py    # bentuk glyphfill (huruf besar diisi huruf kecil)
+│   ├── glyphfill.py    # bentuk glyphfill (huruf besar atau ikon diisi huruf kecil)
+│   ├── shapes.py       # bentuk ikon bawaan dan bentuk kustom (JSON)
+│   ├── export.py       # simpan PNG, semua ukuran, set logo dan .ico
 │   ├── themes.py       # tema warna dan preset
 │   ├── fonts.py        # pemindaian font Jepang
 │   ├── charsets.py     # hiragana, katakana, kanji

@@ -14,7 +14,8 @@ from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .cli import load_preset, save_preset, to_cli
 from .core import SAFE_DEFAULT_MARGIN, Cancelled, Options, S, render, safe_zone_px
-from .export import EXPORT_SIZES, save_all, save_png, sized_paths
+from .export import EXPORT_SIZES, logo_paths, save_all, save_logo_set, save_png, sized_paths
+from .shapes import CUSTOM, load_shape_file
 from .themes import COLOR_FIELDS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 PREVIEW = 460
@@ -22,6 +23,20 @@ THUMB = 118
 N_VARIANTS = 6
 SAMPLE_TEXT = "あいう アイウ 漢字 峠 渦"
 FILL_SIZE_LABELS = {"random": "Acak (terkecil sampai terbesar)", "depth": "Menurut kedalaman goresan"}
+SHAPE_LABELS = {
+    "": "Huruf besar",
+    "heart": "Hati",
+    "star": "Bintang",
+    "shield": "Perisai",
+    "padlock": "Gembok",
+    "sakura": "Sakura",
+    "crescent": "Bulan sabit",
+    "house": "Rumah",
+    "drop": "Tetesan",
+    "cloud": "Awan",
+    "bolt": "Petir",
+    CUSTOM: "Dari berkas JSON",
+}
 
 
 def d_fill_size():
@@ -137,6 +152,8 @@ class App(tk.Tk):
         V.orb_count = tk.IntVar(value=d.orb_count)
         V.bg_chars = tk.BooleanVar(value=d.bg_chars)
         V.big_char = tk.StringVar(value=d.big_char)
+        V.shape = tk.StringVar(value=SHAPE_LABELS[d.shape])
+        V.shape_file = tk.StringVar(value=d.shape_file)
         V.fill_size = tk.StringVar(value=FILL_SIZE_LABELS[d.fill_size])
         V.fill_max = tk.IntVar(value=d.fill_max)
         V.fill_attempts = tk.IntVar(value=d.fill_attempts)
@@ -169,6 +186,8 @@ class App(tk.Tk):
             V.orb_count,
             V.bg_chars,
             V.big_char,
+            V.shape,
+            V.shape_file,
             V.fill_size,
             V.fill_max,
             V.fill_attempts,
@@ -244,6 +263,7 @@ class App(tk.Tk):
         ttk.Combobox(
             er, textvariable=self.export_size, values=[str(n) for n in EXPORT_SIZES], width=6, state="readonly"
         ).pack(side="left", padx=6)
+        ttk.Button(eb, text="Set logo (.ico)...", command=self.save_logo).pack(anchor="w", pady=(6, 0))
         zb = ttk.LabelFrame(f, text="Zona aman (isi tidak terpotong)", padding=8)
         zb.pack(fill="x", pady=(8, 0))
         r = ttk.Frame(zb)
@@ -283,6 +303,14 @@ class App(tk.Tk):
         ttk.Label(r, text="Huruf besar:").pack(side="left")
         ttk.Entry(r, textvariable=self.big_char, width=4).pack(side="left", padx=6)
         ttk.Label(r, text="(kosong = acak)", foreground="gray").pack(side="left")
+        r = ttk.Frame(self.glyph_box)
+        r.pack(fill="x", pady=(4, 0))
+        ttk.Label(r, text="Cetakan:").pack(side="left")
+        ttk.Combobox(r, textvariable=self.shape, values=list(SHAPE_LABELS.values()), width=16, state="readonly").pack(
+            side="left", padx=6
+        )
+        ttk.Button(r, text="Muat JSON...", command=self.load_shape_file).pack(side="left")
+        ttk.Label(self.glyph_box, text="Bentuk ikon menggantikan huruf besar", foreground="gray").pack(anchor="w")
         r = ttk.Frame(self.glyph_box)
         r.pack(fill="x", pady=(4, 0))
         ttk.Label(r, text="Ukuran pengisi:").pack(side="left")
@@ -587,6 +615,8 @@ class App(tk.Tk):
         o.orb_count = int(self.orb_count.get())
         o.bg_chars = self.bg_chars.get()
         o.big_char = self.big_char.get().strip()[:1]
+        o.shape = next((k for k, v in SHAPE_LABELS.items() if v == self.shape.get()), "")
+        o.shape_file = self.shape_file.get()
         o.fill_size = next((k for k, v in FILL_SIZE_LABELS.items() if v == self.fill_size.get()), d_fill_size())
         o.fill_max = int(self.fill_max.get())
         o.fill_attempts = int(self.fill_attempts.get())
@@ -623,6 +653,8 @@ class App(tk.Tk):
             self.orb_count.set(o.orb_count)
             self.bg_chars.set(o.bg_chars)
             self.big_char.set(o.big_char)
+            self.shape.set(SHAPE_LABELS.get(o.shape, SHAPE_LABELS[""]))
+            self.shape_file.set(o.shape_file)
             self.fill_size.set(FILL_SIZE_LABELS.get(o.fill_size, FILL_SIZE_LABELS[d_fill_size()]))
             self.fill_max.set(o.fill_max)
             self.fill_attempts.set(o.fill_attempts)
@@ -834,6 +866,41 @@ class App(tk.Tk):
             return
         done = save_all(self.image, p)
         self._set_status("Tersimpan: " + ", ".join(os.path.basename(q) for q in done))
+
+    def save_logo(self):
+        """Simpan set logo aplikasi: NAMA_16.png sampai NAMA_1024.png dan NAMA.ico."""
+        if self.image is None:
+            messagebox.showinfo("Belum ada gambar", "Buat preview dulu.")
+            return
+        p = filedialog.asksaveasfilename(
+            title="Nama dasar set logo (ukuran ditambahkan di belakangnya)",
+            defaultextension=".png",
+            filetypes=[("PNG", "*.png")],
+            initialfile=f"logo_{self.mode.get()}_{self.seed.get()}.png",
+        )
+        if not p:
+            return
+        pngs, ico = logo_paths(p)
+        existing = [q for q in (*pngs.values(), ico) if os.path.exists(q)]
+        if existing and not messagebox.askyesno(
+            "Timpa berkas?", "Berkas ini sudah ada dan akan ditimpa:\n" + "\n".join(map(os.path.basename, existing))
+        ):
+            return
+        done = save_logo_set(self.image, p)
+        self._set_status(f"Set logo tersimpan ({len(done)} berkas): {os.path.basename(ico)} dan PNG per ukuran")
+
+    def load_shape_file(self):
+        """Pilih berkas JSON bentuk kustom; bentuknya diperiksa dulu agar salah format langsung ketahuan."""
+        p = filedialog.askopenfilename(filetypes=[("Bentuk JSON", "*.json"), ("Semua berkas", "*.*")])
+        if not p:
+            return
+        try:
+            load_shape_file(p)
+        except ValueError as e:
+            messagebox.showerror("Bentuk tidak valid", str(e))
+            return
+        self.shape_file.set(p)
+        self.shape.set(SHAPE_LABELS[CUSTOM])
 
     def copy_cli(self):
         cmd = to_cli(self.collect())

@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.6 | 2026-12-19 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.7 | 2026-12-20 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -31,7 +31,8 @@ tetap menyebut vortex apa adanya; bagian lain dokumen ini menggambarkan keadaan 
 | Alat pengembangan | `ruff` (format dan lint, versi dikunci di `requirements-dev.txt`), `unittest` untuk tes |
 | Perintah pemeriksaan | `python scripts/check.py` (hijau sebelum commit) |
 | OS | Lintas OS (Windows, macOS, Linux); GUI dan font diverifikasi pemilik di komputernya |
-| Keluaran | PNG 1024x1024; opsi potong bulat (PNG transparan); zona aman opsional (mulai CP4) |
+| Keluaran | PNG 1024x1024; opsi potong bulat (PNG transparan); zona aman opsional (mulai CP4); ukuran 1024/512/400 (CP7); set logo PNG 16 sampai 1024 dan `.ico` sampai 256 px (CP11) |
+| Bentuk ikon | 10 bentuk bawaan digambar lewat kode (`agje/shapes.py`: heart, star, shield, padlock, sakura, crescent, house, drop, cloud, bolt) dan bentuk kustom dari poligon JSON. Sumber bentuk tidak boleh berasal dari gambar milik pengguna (CP10) |
 | Karakter | Hiragana 46 + katakana 46 (dasar), kanji joyo (2136) + jinmeiyo (862); kokuji sebagai pilihan |
 | Font | Tidak dikemas di repo; memakai font sistem, folder `fonts/` (tidak di-commit), atau folder tambahan |
 | Jaringan | Program tidak memakai jaringan saat berjalan. Hanya `scripts/regenerate_kanji.py` (pengembangan) mengunduh data |
@@ -54,7 +55,7 @@ tetap menyebut vortex apa adanya; bagian lain dokumen ini menggambarkan keadaan 
 
 ## 5. Aturan proyek
 
-1. Logika (`agje/core.py`, `themes.py`, `fonts.py`, `charsets.py`) tidak tahu apa pun tentang GUI atau
+1. Logika (`agje/core.py`, `glyphfill.py`, `shapes.py`, `export.py`, `themes.py`, `fonts.py`, `charsets.py`) tidak tahu apa pun tentang GUI atau
    CLI. `cli.py` dan `gui.py` hanya memanggilnya (guideline bagian 7).
 2. Hasil render deterministik untuk `seed` dan pengaturan yang sama.
 3. File preset JSON berversi (`"version"`); perubahan struktur menaikkan versi dan tetap bisa membaca yang lama.
@@ -79,8 +80,8 @@ tetap menyebut vortex apa adanya; bagian lain dokumen ini menggambarkan keadaan 
 | CP7 | 0.6.0 | Ekspor: ukuran 1024, 512, 400 dan latar transparan tanpa potong bulat (sekitar 200 baris) | PNG keluar dengan ukuran yang dipilih; latar transparan terbukti lewat tes kanal alfa |
 | CP8 | 0.7.0 | **Diubah (2026-12-19).** Pangkas CP6 dan CP7: hapus mode mengikuti goresan (backend A dan B, `scikit-image`, `requirements-extra.txt`, jalur CI ekstra, tombol bandingkan, pilihan susunan dan arah huruf) dan opsi latar transparan (render dua kali dan perhitungan alfa). Ukuran simpan 1024/512/400, "Semua ukuran", dan potong bulat tetap. Lebih dari 300 baris dihapus; ukuran dikunci di awal CP | Mode eye dan isi area menghasilkan gambar **identik bit-demi-bit** dengan v0.6.0 (tanpa transparan); opsi yang dihapus hilang dari CLI, GUI, README, dan CHANGELOG mencatatnya; preset lama mengikuti keputusan di bagian 10 (mode goresan ditolak dengan pesan jelas, bidang yang dihapus diabaikan dengan peringatan; diuji dengan fixture); `check.py` OK; CI dua job hijau |
 | CP9 | 0.8.0 | **Diubah (2026-12-19).** Pangkas vortex: kode (termasuk slot warna tema `arms`, `core_glow`, `core_char`), tes, `check.py`, `nirmana.py`, README, dan panduan; tiga gambar contoh `vortex-*` diganti tiga contoh `glyphfill`; preset lama berdesain vortex ditolak dengan pesan jelas (bagian 10). Sekitar 200 baris dihapus di `agje/`, dikunci di awal CP | Mode eye dan isi area identik bit-demi-bit dengan v0.7.0; kata `vortex` tidak tersisa di kode dan dokumen pengguna; `check.py` OK |
-| CP10 | 0.9.0 | **Diubah (2026-12-19).** `glyphfill` untuk ikon (isi area): cetakan berasal dari bentuk ikon, bukan huruf besar, lalu diisi huruf kecil yang tersedia. Sumber bentuk: set bentuk bawaan yang digambar lewat kode (daftar bentuk ditetapkan di awal CP) atau sumber lain yang tidak berasal dari gambar milik pengguna. Sekitar 250 baris, dikunci di awal CP | Ikon terbaca; pengisi tidak keluar dari bentuk ikon (tes); hasil sama untuk seed yang sama; patuh zona aman; tersedia di CLI dan GUI |
-| CP11 | 0.10.0 | **Baru (2026-12-19).** Ekspor set logo aplikasi: beberapa ukuran dari 16 sampai 1024 dan berkas `.ico`. Sekitar 150 baris; digabung ke CP10 bila ukuran gabungan masih wajar | `.ico` memuat semua ukuran yang dipilih; ukuran kecil diperiksa keterbacaannya |
+| CP10 | 0.9.0 | **Diubah (2026-12-19), digabung dengan CP11 (2026-12-20).** `glyphfill` untuk ikon (isi area): cetakan berasal dari bentuk ikon, bukan huruf besar, lalu diisi huruf kecil yang tersedia. Sumber bentuk: set bentuk bawaan yang digambar lewat kode (daftar bentuk ditetapkan di awal CP) atau sumber lain yang tidak berasal dari gambar milik pengguna. Daftar bentuk dikunci 2026-12-20: 10 bentuk bawaan dan bentuk kustom dari berkas JSON; siluet dari gambar pengguna ditolak. Dikunci di awal CP sekitar 250 baris (gabungan dengan CP11: sekitar 400) | Ikon terbaca; pengisi tidak keluar dari bentuk ikon (tes, 10 bentuk dan satu bentuk kustom); hasil sama untuk seed yang sama; patuh zona aman (persegi dan bulat); tersedia di CLI dan GUI; hasil tanpa bentuk identik bit-demi-bit dengan v0.8.0 |
+| CP11 | 0.9.0 (bukan 0.10.0) | **Digabung ke CP10 (2026-12-20).** Ekspor set logo aplikasi: PNG 16, 24, 32, 48, 64, 128, 256, 512, 1024 dan satu `.ico` (format `.ico` berhenti di 256 px). Dikirim bersama CP10 sebagai v0.9.0, tidak punya versi atau tag sendiri | `.ico` memuat semua ukuran sampai 256 (tes); bingkai `.ico` sama dengan PNG-nya; ukuran kecil (16 dan 32 px) diperiksa keterbacaan siluetnya lewat tes kontras |
 
 Catatan CP4 sampai CP11: perkiraan ukuran dan versi bersifat usulan. Isi, urutan, dan pemecahan CP yang belum
 dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran dikunci di awal tiap CP.
@@ -91,6 +92,8 @@ dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran
 - Teks sendiri (nama atau kalimat) sebagai isi karakter.
 - Mata dari foto: ukuran karakter mengikuti terang-gelap gambar yang diunggah.
 - Desain baru: mandala/seigaiha (pola gelombang).
+- Siluet bentuk dari gambar PNG milik pengguna (ditolak di CP10 sesuai ROADMAP; masuk lagi hanya bila pemilik mencabut batasan itu).
+- Editor bentuk kustom di GUI (CP10 hanya memuat berkas JSON).
 - Ekspor ukuran 2048 px dan SVG.
 - Tema warna dari gambar.
 - Paket aplikasi (`.exe`/`.app`) lewat PyInstaller, dibangun otomatis di CI saat tag rilis dibuat (CD).
@@ -102,7 +105,7 @@ dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran
   diusulkan: ukuran preview menyesuaikan tinggi yang tersisa. Keputusan pemilik 2026-12-15: masuk backlog.
 
 Sudah dipindah ke daftar CP (bagian 6): kanji besar yang diisi karakter kecil (CP5), ekspor 512/400 (CP7), dan
-ikon untuk logo aplikasi (CP10, CP11). Latar transparan (CP7) dan mode mengikuti goresan (CP6) dihapus di CP8.
+ikon untuk logo aplikasi (CP10, CP11; dikerjakan bersama di v0.9.0). Latar transparan (CP7) dan mode mengikuti goresan (CP6) dihapus di CP8.
 
 ## 8. Di luar cakupan
 
@@ -122,9 +125,9 @@ file font di repo.
 | CP6 | Selesai (check.py OK, E1 sampai E9 sesuai, E10 empat job CI hijau) | v0.5.0 | 2026-12-17 |
 | CP7 | Selesai (check.py OK, F1 sampai F10 sesuai, CI hijau; fiturnya sebagian dihapus di CP8) | v0.6.0 | 2026-12-18 |
 | CP8 | Selesai (check.py OK, G1 sampai G8 sesuai, CI hijau) | v0.7.0 | 2026-12-19 |
-| CP9 | Paket dikirim 2026-12-19 (menunggu verifikasi pemilik H1 sampai H8, commit, dan tag v0.8.0) | v0.8.0 | - |
-| CP10 | Diubah, direncanakan (`glyphfill` ikon) | - | - |
-| CP11 | Baru, direncanakan (ekspor logo aplikasi) | - | - |
+| CP9 | Selesai (check.py semua OK, H1 sampai H8 sesuai, CI hijau, README menampilkan tiga contoh isi huruf) | v0.8.0 | 2026-12-20 (commit `8f4f428`) |
+| CP10 | Paket dikirim 2026-12-20 (menunggu verifikasi pemilik, commit, dan tag v0.9.0) | v0.9.0 | - |
+| CP11 | Digabung ke CP10 (satu paket, satu versi v0.9.0) | v0.9.0 | - |
 
 Tanggal "Selesai" = tanggal commit masuk ke GitHub.
 
@@ -389,6 +392,42 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   itulah yang diverifikasi pemilik. Perhatikan: kesamaan bit-demi-bit hanya dibuktikan di sandbox dengan font Noto;
   di Windows, bandingkan secara visual.
 
+- 2026-12-20, verifikasi CP9: `check.py` semua `[OK]`, H1 sampai H8 sesuai, CI hijau, README menampilkan tiga contoh
+  isi huruf; commit `8f4f428`, tag `v0.8.0`, sudah di-push. Pelacak CP9 diperbarui ke Selesai di paket CP10 (satu
+  perubahan dokumen yang ikut paket, bukan commit `Dokumen:` terpisah). Tidak ada temuan.
+- 2026-12-20, CP10 dan CP11 digabung (versi 0.9.0; perubahan cakupan: CP11 tidak punya versi dan tag sendiri):
+  (1) Gabungan atas permintaan pemilik; ukuran gabungan di bawah batas 600 baris (guideline bagian 3.3), jadi tidak
+  dipecah. (2) Daftar bentuk dikunci bersama pemilik: banyak bentuk karena tujuannya ikon aplikasi. Dipilih 10 bentuk
+  bawaan yang digambar lewat kode, semuanya berbadan tebal supaya muat huruf pengisi: `heart`, `star`, `shield`,
+  `padlock` (dengan lubang kunci), `sakura`, `crescent`, `house`, `drop`, `cloud`, `bolt`. Bentuk tipis (kunci, tangkai)
+  sengaja tidak dimasukkan karena tidak bisa diisi. (3) Bentuk kustom, keputusan pemilik dari tiga opsi: (A) karakter
+  simbol dari font lewat `big_char` yang sudah ada, tanpa kode baru; (B) poligon dan lubang dari berkas JSON
+  (`--shape-file`, tombol **Muat JSON...**), skala bebas, dengan pemeriksaan (minimal 3 titik, angka hingga, total titik
+  paling banyak 5000); (C) siluet dari gambar pengguna **ditolak**, sesuai batasan ROADMAP 2026-12-19 bahwa sumber bentuk
+  tidak berasal dari gambar milik pengguna, dan dicatat di backlog. (4) Bentuk diskalakan dan dipusatkan dari kotak
+  **tinta yang tersisa** setelah lubang dikurangi, bukan dari kotak poligon; ditemukan lewat tes: bulan sabit sempat
+  bergeser 39,5 px dari tengah karena kotaknya ikut menghitung bagian yang dipotong. (5) Bentuk menggantikan huruf besar
+  (`big_char` diabaikan, dan `to_cli` tidak menulisnya); isi area, zona aman, dan urutan seed memakai jalur yang sama,
+  jadi tanpa bentuk hasilnya tidak berubah. (6) Set logo: PNG 16, 24, 32, 48, 64, 128, 256, 512, 1024 dan satu `.ico`
+  berisi ukuran sampai 256 px (batas format `.ico`). Tiap ukuran diperkecil langsung dari render 1024 (LANCZOS); bingkai
+  `.ico` diberikan sebagai gambar jadi sehingga Pillow tidak mengecilkan ulang (tes: bingkai 16, 32, 256 sama persis
+  dengan PNG-nya). Ukuran kecil diukur: selisih rata-rata terang antara dalam siluet dan latar 81 sampai 88 tingkat
+  abu-abu (skala 0 sampai 255; latar sekitar 7, dalam siluet sekitar 89 sampai 96) pada 16, 32, dan 64 px untuk ke-10
+  bentuk (tema bawaan, 20000 percobaan), jadi bayangan siluet (`UNDERLAY`) **tidak diubah**. Tes memakai ambang 50
+  dengan 6000 percobaan. (7) Preset: dua bidang baru (`shape`, `shape_file`) dengan nilai bawaan, versi preset tetap 1.
+  Tidak ada perubahan dependensi atau profil build. Berkas contoh baru: tiga gambar `examples/icon-*.png` (512 px).
+  Ukuran: sekitar 324 baris efektif di `agje/` (shapes 185, gui 66, export 30, cli 29, glyphfill 11, core 2);
+  perkiraan gabungan 400, lebih kecil dan tidak ditambah-tambah. Tes 24 ditambah (61 menjadi 85). Waktu `check.py`
+  sekitar 2 menit di sandbox karena tes render bentuk.
+  Diuji di sandbox Linux (Python 3.12.3, Pillow 13.0.0, Noto CJK): `ruff format` dan `ruff check` bersih; 85 tes lulus;
+  `check.py` semua `[OK]` termasuk uji baru (hati lewat CLI menghasilkan 9 PNG dan `.ico`); hasil **identik bit-demi-bit**
+  dengan v0.8.0 pada 6 kasus tanpa bentuk (mata, potong bulat, zona aman, isi huruf acak dan `depth`, aksen, ukuran 512;
+  jumlah kasus jauh lebih sedikit daripada 44 kasus CP9); GUI sungguhan di Xvfb hanya sampai uji asap tingkat kode
+  (pilih bentuk, `collect`, `to_cli`, `apply_options`, tombol dan kotak terbentuk); render 10 bentuk dilihat langsung.
+  BELUM diuji: workflow CI di GitHub (Python 3.10 sungguhan), GUI dan font sistem di Windows, dialog **Muat JSON...** dan
+  **Set logo (.ico)...** (dialog berkas asli tidak diklik), `.ico` di Windows (Explorer, pintasan, ikon aplikasi),
+  keterbacaan 16 dan 32 px oleh mata (hanya diukur lewat angka kontras), tema terang (kontras hanya diukur pada tema
+  bawaan yang gelap), dan font selain Noto. Itulah yang diverifikasi pemilik.
 
 ## 11. Glosarium singkat
 

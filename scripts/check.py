@@ -151,6 +151,33 @@ def check_export():
                 print("        " + line)
 
 
+def check_shapes():
+    """Render glyphfill berbentuk ikon (hati) lewat CLI dengan set logo: PNG 16 sampai 1024 dan .ico sampai 256."""
+    from agje import fonts
+    from agje.export import ICO_MAX, LOGO_SIZES
+
+    try:
+        fonts.default_font()
+    except RuntimeError:
+        report("LEWAT", "uji bentuk ikon dan set logo (tidak ada font Jepang di sistem)")
+        return
+    from PIL import Image
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "ikon.png"
+        cmd = [sys.executable, "nirmana.py", "glyphfill", "--shape", "heart", "--fill-attempts", "8000"]
+        cmd += ["--logo-set", "--out", str(out)]
+        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        ok = proc.returncode == 0 and all((Path(tmp) / f"ikon_{n}.png").exists() for n in LOGO_SIZES)
+        if ok:
+            with Image.open(Path(tmp) / "ikon.ico") as ico:
+                ok = sorted(ico.info["sizes"]) == sorted((n, n) for n in LOGO_SIZES if n <= ICO_MAX)
+        report("OK" if ok else "GAGAL", "bentuk ikon (hati) lewat CLI menghasilkan set logo: PNG per ukuran dan .ico")
+        if not ok:
+            for line in (proc.stdout + proc.stderr).strip().splitlines()[-10:]:
+                print("        " + line)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Pemeriksaan otomatis proyek (lapis 1)")
     ap.add_argument("--fast", action="store_true", help="lewati uji render")
@@ -172,6 +199,7 @@ def main():
     else:
         check_render()
         check_export()
+        check_shapes()
 
     failed = [m for s, m in results if s == "GAGAL"]
     print()

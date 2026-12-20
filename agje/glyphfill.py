@@ -1,4 +1,4 @@
-"""Bentuk glyphfill (CP5): satu huruf besar dipakai sebagai cetakan, goresannya diisi huruf-huruf kecil.
+"""Bentuk glyphfill (CP5): satu huruf besar (atau bentuk ikon, CP10) dipakai sebagai cetakan, isinya diisi huruf-huruf kecil.
 
 Pengisi ditebar acak di dalam bentuk huruf besar (isi area).
 Modul ini tidak tahu apa pun tentang GUI atau CLI, dan tidak mengimpor `core` (ukuran kanvas dikirim sebagai argumen).
@@ -6,6 +6,8 @@ Modul ini tidak tahu apa pun tentang GUI atau CLI, dan tidak mengimpor `core` (u
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+from .shapes import CUSTOM, SHAPE_NAMES, render_shape_mask, resolve_shape
 
 FILL_SIZES = ("random", "depth")  # random: ukuran acak min..maks; depth: besar di dalam goresan, kecil di dekat tepi
 SPAN = 0.80  # sisi terpanjang huruf besar (x sisi kanvas)
@@ -17,6 +19,8 @@ MAX_ACCENT = 0.5
 
 
 def validate_glyphfill(opts):
+    if opts.shape and opts.shape != CUSTOM and opts.shape not in SHAPE_NAMES:
+        raise ValueError(f"Bentuk tidak dikenal: {opts.shape!r}. Pilihan: {', '.join(SHAPE_NAMES)}, atau {CUSTOM}.")
     if opts.fill_size not in FILL_SIZES:
         raise ValueError(f"Ukuran pengisi tidak dikenal: {opts.fill_size!r}. Pilihan: {', '.join(FILL_SIZES)}")
     if not 0.0 <= opts.fill_accent <= MAX_ACCENT:
@@ -128,8 +132,12 @@ def render_glyphfill(opts, theme, picker, get_font, rng, prog, ext, allowed, S):
     c = S / 2
     min_sz = opts.min_size or DEFAULT_MIN
     max_sz = max(min_sz, opts.fill_max)
-    prog(0.0, "Memilih huruf besar")
-    _, big = choose_big(opts, picker, allowed, get_font, min_sz, S)
+    if opts.shape:  # bentuk ikon menggantikan huruf besar (big_char diabaikan)
+        prog(0.0, "Menggambar bentuk ikon")
+        big = render_shape_mask(resolve_shape(opts), S, SPAN)
+    else:
+        prog(0.0, "Memilih huruf besar")
+        _, big = choose_big(opts, picker, allowed, get_font, min_sz, S)
 
     ys, xs = np.nonzero(big)
     ext.half = max(ext.half, float(max(np.abs(xs + 0.5 - c).max(), np.abs(ys + 0.5 - c).max())))
@@ -138,7 +146,7 @@ def render_glyphfill(opts, theme, picker, get_font, rng, prog, ext, allowed, S):
     region = _erode_n(big, EDGE)  # pengisi hanya boleh berada di sini
     inside = np.flatnonzero(region.ravel())
     if inside.size == 0:
-        raise ValueError("Huruf besar terlalu tipis untuk diisi.")
+        raise ValueError("Cetakan terlalu tipis untuk diisi.")
     prog(0.05, "Menghitung kedalaman goresan")
     depth = depth_map(region, max_sz // 2 + 1)
 

@@ -3,6 +3,13 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.9.0 (2026-12-20)
+
+- Baru: **bentuk ikon** untuk `glyphfill` (CP10). `--shape heart|star|shield|padlock|sakura|crescent|house|drop|cloud|bolt` memakai bentuk yang digambar lewat kode sebagai cetakan, menggantikan huruf besar; isinya tetap huruf kecil di dalam bentuk (isi area). Di GUI: kotak **Cetakan** di opsi Isi huruf.
+- Baru: **bentuk kustom** dari berkas JSON (`--shape-file`, tombol **Muat JSON...**): poligon dan lubang, skala bebas. Siluet dari gambar pengguna tidak didukung (keputusan ROADMAP).
+- Baru: **set logo aplikasi** (CP11). `--logo-set` / tombol **Set logo (.ico)...** menulis PNG 16, 24, 32, 48, 64, 128, 256, 512, 1024 px dan satu `.ico` berisi ukuran sampai 256 px (batas format).
+- Preset: dua bidang baru (`shape`, `shape_file`) dengan nilai bawaan; preset lama tetap terbaca. Hasil tanpa bentuk identik dengan 0.8.0.
+
 ## 0.8.0 (2026-12-19)
 
 - Dihapus: desain `vortex` (perintah `vortex` dan opsi `--arms`, `--twist`, `--gap`, `--outer-radius`, `--upright`, `--core-char`, `--arm-color`; pilihan **Vortex**, kotak opsinya, dan palet warna lengan di GUI), serta slot warna tema khusus vortex (`arms`, `core_glow`, `core_char`). Sisa proyek: desain mata dan isi huruf (`glyphfill`).

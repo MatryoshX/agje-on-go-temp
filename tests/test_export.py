@@ -204,5 +204,75 @@ class CliSaveTests(unittest.TestCase):
                 self.assertEqual(np.abs(np.asarray(mid, np.int16) - np.asarray(expect, np.int16)).max(), 0)
 
 
+@unittest.skipUnless(_have_font(), "tidak ada font Jepang di sistem")
+class LogoSetTests(unittest.TestCase):
+    """Set logo aplikasi (CP11): PNG tiap ukuran dan satu .ico berisi semua ukuran sampai 256 px."""
+
+    def _save(self, tmp, **kw):
+        img = core.render(core.Options(**{**SMALL, **kw}))
+        return export.save_logo_set(img, os.path.join(tmp, "logo.png"))
+
+    def test_png_sizes_and_ico_contents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            written = self._save(tmp)
+            self.assertEqual(len(written), len(export.LOGO_SIZES) + 1)
+            for size in export.LOGO_SIZES:
+                with Image.open(os.path.join(tmp, f"logo_{size}.png")) as im:
+                    self.assertEqual(im.size, (size, size))
+            with Image.open(os.path.join(tmp, "logo.ico")) as ico:
+                expect = sorted((s, s) for s in export.LOGO_SIZES if s <= export.ICO_MAX)
+                self.assertEqual(sorted(ico.info["sizes"]), expect)
+                self.assertNotIn((512, 512), ico.info["sizes"])  # .ico tidak memuat di atas 256 px
+
+    def test_ico_frames_are_the_exported_pngs(self):
+        """Bingkai .ico sama dengan PNG ukurannya (diperkecil LANCZOS dari 1024), bukan dikecilkan ulang oleh Pillow."""
+        with tempfile.TemporaryDirectory() as tmp:
+            self._save(tmp)
+            with Image.open(os.path.join(tmp, "logo.ico")) as ico:
+                for size in (16, 32, 256):
+                    ico.size = (size, size)
+                    frame = np.asarray(ico.convert("RGBA"), np.int16)
+                    with Image.open(os.path.join(tmp, f"logo_{size}.png")) as png:
+                        self.assertEqual(np.abs(frame - np.asarray(png.convert("RGBA"), np.int16)).max(), 0, size)
+
+    def test_circle_keeps_transparent_corners_in_ico(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self._save(tmp, circle=True)
+            with Image.open(os.path.join(tmp, "logo.ico")) as ico:
+                ico.size = (64, 64)
+                self.assertEqual(ico.convert("RGBA").getchannel("A").getextrema()[0], 0)
+
+    def test_cli_logo_set(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "k.png")
+            with contextlib.redirect_stdout(io.StringIO()) as buf:
+                main(
+                    [
+                        "glyphfill",
+                        "--big-char",
+                        "\u611b",
+                        "--fill-attempts",
+                        "6000",
+                        "--logo-set",
+                        "--size",
+                        "512",
+                        "--out",
+                        out,
+                    ]
+                )
+            self.assertEqual(buf.getvalue().count("Tersimpan:"), len(export.LOGO_SIZES) + 1)
+            self.assertTrue(os.path.exists(os.path.join(tmp, "k.ico")))
+            self.assertFalse(os.path.exists(out))  # hanya berkas bernama ukuran
+
+
+class LogoPathTests(unittest.TestCase):
+    def test_logo_paths(self):
+        pngs, ico = export.logo_paths(os.path.join("x", "hasil.png"))
+        self.assertEqual(pngs[16], os.path.join("x", "hasil_16.png"))
+        self.assertEqual(pngs[1024], os.path.join("x", "hasil_1024.png"))
+        self.assertEqual(ico, os.path.join("x", "hasil.ico"))
+        self.assertEqual(tuple(pngs), export.LOGO_SIZES)
+
+
 if __name__ == "__main__":
     unittest.main()

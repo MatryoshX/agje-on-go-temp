@@ -9,8 +9,9 @@ import sys
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .core import SAFE_ZONES, Options, dropped_fields, render
-from .export import EXPORT_SIZES, save_all, save_png
+from .export import EXPORT_SIZES, save_all, save_logo_set, save_png
 from .glyphfill import FILL_SIZES
+from .shapes import CUSTOM, SHAPE_NAMES
 from .themes import COLOR_KEYS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 
@@ -71,7 +72,11 @@ def to_cli(o, out=None):
             a.append("--bg-chars")
     elif o.mode == "glyphfill":
         a += ["--fill-size", o.fill_size, "--fill-max", str(o.fill_max), "--fill-attempts", str(o.fill_attempts)]
-        if o.big_char:
+        if o.shape == CUSTOM and o.shape_file:
+            a += ["--shape-file", o.shape_file]
+        elif o.shape:
+            a += ["--shape", o.shape]
+        elif o.big_char:
             a += ["--big-char", o.big_char[0]]
         if o.fill_accent:
             a += ["--fill-accent", f"{o.fill_accent:g}"]
@@ -130,6 +135,11 @@ def _common(p):
         action="store_true",
         help="simpan ketiga ukuran sekaligus: NAMA_1024.png, NAMA_512.png, NAMA_400.png (mengabaikan --size)",
     )
+    g.add_argument(
+        "--logo-set",
+        action="store_true",
+        help="simpan set logo aplikasi: NAMA_16.png sampai NAMA_1024.png dan NAMA.ico (mengabaikan --size dan --all-sizes)",
+    )
     g = p.add_argument_group("zona aman")
     g.add_argument(
         "--safe-zone",
@@ -167,6 +177,15 @@ def build_parser():
     pg = sub.add_parser("glyphfill", help="huruf besar yang goresannya diisi huruf kecil", **sk)
     _common(pg)
     pg.add_argument("--big-char", help="huruf besar (satu karakter); kosong = acak dari ketiga jenis huruf")
+    pg.add_argument(
+        "--shape",
+        choices=SHAPE_NAMES,
+        help="bentuk ikon sebagai cetakan, menggantikan huruf besar (--big-char diabaikan)",
+    )
+    pg.add_argument(
+        "--shape-file",
+        help='bentuk kustom dari berkas JSON {"polygons": [[[x, y], ...]], "holes": [...]}; menggantikan --shape',
+    )
     pg.add_argument(
         "--fill-size",
         choices=FILL_SIZES,
@@ -246,6 +265,8 @@ def options_from_args(args, mode):
         "density",
         "orb_count",
         "big_char",
+        "shape",
+        "shape_file",
         "fill_size",
         "fill_max",
         "fill_attempts",
@@ -256,6 +277,8 @@ def options_from_args(args, mode):
         k2 = mapping.get(k, k)
         if k2 in simple:
             setattr(o, k2, v)
+    if ns.get("shape_file"):
+        o.shape = CUSTOM
     for flag, attr in (("no_hiragana", "use_hiragana"), ("no_katakana", "use_katakana"), ("no_kanji", "use_kanji")):
         if ns.get(flag):
             setattr(o, attr, False)
@@ -311,7 +334,10 @@ def main(argv=None):
         img = render(o, progress=prog)
     except (ValueError, RuntimeError) as e:
         raise SystemExit(f"Gagal: {e}") from None
-    if getattr(args, "all_sizes", False):
+    if getattr(args, "logo_set", False):
+        for path in save_logo_set(img, out):
+            print("Tersimpan:", path)
+    elif getattr(args, "all_sizes", False):
         for path in save_all(img, out):
             print("Tersimpan:", path)
     else:

@@ -79,6 +79,9 @@ class Options:
     fill_attempts: int = 40000  # jumlah percobaan penempatan; makin besar makin padat dan lambat
     fill_accent: float = 0.0  # porsi pengisi berwarna aksen (0 sampai 0,5)
     outline_accent: bool = False  # garis tepi huruf besar berwarna aksen
+    # bentuk ikon (CP10): bila diisi, menggantikan huruf besar sebagai cetakan
+    shape: str = ""  # kosong = huruf besar; nama bentuk bawaan (agje/shapes.py); "custom" = berkas JSON
+    shape_file: str = ""  # jalur berkas JSON untuk shape == "custom"
 
     def copy(self):
         return Options.from_dict(self.to_dict())
