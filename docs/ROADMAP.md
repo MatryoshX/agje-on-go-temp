@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.7 | 2026-12-20 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.8 | 2026-12-21 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -48,8 +48,8 @@ tetap menyebut vortex apa adanya; bagian lain dokumen ini menggambarkan keadaan 
 
 1. **Bahasa kode.** Default guideline: komentar, docstring, dan teks tampilan program berbahasa Inggris.
    Proyek ini memakai **Indonesia** untuk komentar, docstring, dan teks CLI/GUI (keputusan sejak awal;
-   identifier tetap Inggris). Penyeragaman ke Inggris bisa dikerjakan sebagai CP mekanis terpisah bila
-   pemilik menginginkan (lihat backlog).
+   identifier tetap Inggris). Diseragamkan ke Inggris di CP12
+   (keputusan pemilik 2026-12-21).
 2. **Tingkat Ringan.** Tanpa model ancaman penuh, tanpa tag `cpN`, tanpa skrip verifikasi per CP (satu
    `scripts/check.py` untuk semuanya), pelacak status ringkas, dan paket `APPLY.md` yang singkat.
 
@@ -82,8 +82,11 @@ tetap menyebut vortex apa adanya; bagian lain dokumen ini menggambarkan keadaan 
 | CP9 | 0.8.0 | **Diubah (2026-12-19).** Pangkas vortex: kode (termasuk slot warna tema `arms`, `core_glow`, `core_char`), tes, `check.py`, `nirmana.py`, README, dan panduan; tiga gambar contoh `vortex-*` diganti tiga contoh `glyphfill`; preset lama berdesain vortex ditolak dengan pesan jelas (bagian 10). Sekitar 200 baris dihapus di `agje/`, dikunci di awal CP | Mode eye dan isi area identik bit-demi-bit dengan v0.7.0; kata `vortex` tidak tersisa di kode dan dokumen pengguna; `check.py` OK |
 | CP10 | 0.9.0 | **Diubah (2026-12-19), digabung dengan CP11 (2026-12-20).** `glyphfill` untuk ikon (isi area): cetakan berasal dari bentuk ikon, bukan huruf besar, lalu diisi huruf kecil yang tersedia. Sumber bentuk: set bentuk bawaan yang digambar lewat kode (daftar bentuk ditetapkan di awal CP) atau sumber lain yang tidak berasal dari gambar milik pengguna. Daftar bentuk dikunci 2026-12-20: 10 bentuk bawaan dan bentuk kustom dari berkas JSON; siluet dari gambar pengguna ditolak. Dikunci di awal CP sekitar 250 baris (gabungan dengan CP11: sekitar 400) | Ikon terbaca; pengisi tidak keluar dari bentuk ikon (tes, 10 bentuk dan satu bentuk kustom); hasil sama untuk seed yang sama; patuh zona aman (persegi dan bulat); tersedia di CLI dan GUI; hasil tanpa bentuk identik bit-demi-bit dengan v0.8.0 |
 | CP11 | 0.9.0 (bukan 0.10.0) | **Digabung ke CP10 (2026-12-20).** Ekspor set logo aplikasi: PNG 16, 24, 32, 48, 64, 128, 256, 512, 1024 dan satu `.ico` (format `.ico` berhenti di 256 px). Dikirim bersama CP10 sebagai v0.9.0, tidak punya versi atau tag sendiri | `.ico` memuat semua ukuran sampai 256 (tes); bingkai `.ico` sama dengan PNG-nya; ukuran kecil (16 dan 32 px) diperiksa keterbacaan siluetnya lewat tes kontras |
+| CP12 | 0.10.0 | Hapus galeri variasi di GUI (tombol "Acak seed" dan "Tema acak" tetap). Bahasa kode ke Inggris: komentar, docstring, teks GUI dan CLI, pesan `check.py` tetap Indonesia (guideline bagian 10). Label tombol tanpa `...`. Tombol muat/simpan preset tidak lagi terpotong. Tanpa perubahan hasil gambar | Hasil render identik bit-demi-bit dengan v0.9.0; tidak ada teks Indonesia di kode dan teks tampilan program (kecuali pesan skrip); preset lama tetap terbaca; kedua tombol preset utuh pada 1080 x 700 di kedua mode; galeri variasi tidak ada lagi di GUI, kode, dan README; `check.py` OK |
+| CP13 | 0.11.0 | Ekspor digabung: satu daftar ukuran simpan satuan (16, 24, 32, 48, 64, 128, 256, 400, 512, 1024); "Semua ukuran" dan "Set logo" menjadi satu tombol yang menulis semua ukuran dan `.ico`; CLI mengikuti. Ukuran di bawah 1024 diperkecil di ruang warna linear lalu ditajamkan, tanpa mengubah desain | Semua ukuran bisa disimpan satuan dan sekaligus (GUI dan CLI); PNG 1024 identik bit-demi-bit dengan v0.10.0; ukuran kecil terbukti lebih kontras atau tajam daripada LANCZOS biasa lewat tes terukur; potong bulat tanpa pinggiran gelap/terang; pemilik membandingkan 512, 256, 128 secara visual |
+| CP14 | 0.12.0 | Tab `Font & Karakter` dan `Warna` dilebur ke `Desain`, dengan bagian yang bisa dilipat dan panel yang bisa digulir; font dan warna terpisah per mode, tiap mode punya daftar tema sendiri; tata letak panel kanan menyesuaikan jendela 1080 x 700 | Pada 1080 x 700 semua kontrol terjangkau dan preview tidak tertutup; mengubah font atau warna di satu mode tidak mengubah mode lain; isi huruf hanya menampilkan warna yang dipakainya (latar, pengisi, aksen); preset lama tetap terbaca; hasil untuk tema yang sama identik bit-demi-bit dengan v0.11.0 |
 
-Catatan CP4 sampai CP11: perkiraan ukuran dan versi bersifat usulan. Isi, urutan, dan pemecahan CP yang belum
+Catatan CP4 sampai CP14: perkiraan ukuran dan versi bersifat usulan. Isi, urutan, dan pemecahan CP yang belum
 dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran dikunci di awal tiap CP.
 
 ## 7. Backlog (usulan, belum disetujui)
@@ -98,14 +101,9 @@ dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran
 - Tema warna dari gambar.
 - Paket aplikasi (`.exe`/`.app`) lewat PyInstaller, dibangun otomatis di CI saat tag rilis dibuat (CD).
 - Matriks CI Windows dan macOS (font sistem berbeda).
-- Penyeragaman bahasa kode ke Inggris (CP mekanis, lihat bagian 4).
-- Tata letak panel kanan pada jendela 1080 x 700 (ukuran minimum): preview bertinggi tetap 460 px ditambah
-  progress bar, status, tombol, dan galeri melebihi tinggi jendela, sehingga bagian bawah preview tertutup. Dilaporkan
-  pemilik saat verifikasi CP4 dan terlihat sama di GUI sandbox (Xvfb) pada 1080 x 700. Perbaikan yang
-  diusulkan: ukuran preview menyesuaikan tinggi yang tersisa. Keputusan pemilik 2026-12-15: masuk backlog.
 
 Sudah dipindah ke daftar CP (bagian 6): kanji besar yang diisi karakter kecil (CP5), ekspor 512/400 (CP7), dan
-ikon untuk logo aplikasi (CP10, CP11; dikerjakan bersama di v0.9.0). Latar transparan (CP7) dan mode mengikuti goresan (CP6) dihapus di CP8.
+ikon untuk logo aplikasi (CP10, CP11; dikerjakan bersama di v0.9.0). Bahasa kode (CP12) dan tata letak 1080 x 700 (CP14). Latar transparan (CP7) dan mode mengikuti goresan (CP6) dihapus di CP8.
 
 ## 8. Di luar cakupan
 
@@ -126,8 +124,11 @@ file font di repo.
 | CP7 | Selesai (check.py OK, F1 sampai F10 sesuai, CI hijau; fiturnya sebagian dihapus di CP8) | v0.6.0 | 2026-12-18 |
 | CP8 | Selesai (check.py OK, G1 sampai G8 sesuai, CI hijau) | v0.7.0 | 2026-12-19 |
 | CP9 | Selesai (check.py semua OK, H1 sampai H8 sesuai, CI hijau, README menampilkan tiga contoh isi huruf) | v0.8.0 | 2026-12-20 (commit `8f4f428`) |
-| CP10 | Paket dikirim 2026-12-20 (menunggu verifikasi pemilik, commit, dan tag v0.9.0) | v0.9.0 | - |
-| CP11 | Digabung ke CP10 (satu paket, satu versi v0.9.0) | v0.9.0 | - |
+| CP10 | Selesai (check.py semua OK, I1 sampai I9 sesuai, CI hijau) | v0.9.0 | 2026-12-20 (commit `edc6add`) |
+| CP11 | Selesai, digabung ke CP10 (satu paket, satu versi v0.9.0) | v0.9.0 | 2026-12-20 (commit `edc6add`) |
+| CP12 | Direncanakan | v0.10.0 | - |
+| CP13 | Direncanakan | v0.11.0 | - |
+| CP14 | Direncanakan | v0.12.0 | - |
 
 Tanggal "Selesai" = tanggal commit masuk ke GitHub.
 
@@ -428,6 +429,22 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   **Set logo (.ico)...** (dialog berkas asli tidak diklik), `.ico` di Windows (Explorer, pintasan, ikon aplikasi),
   keterbacaan 16 dan 32 px oleh mata (hanya diukur lewat angka kontras), tema terang (kontras hanya diukur pada tema
   bawaan yang gelap), dan font selain Noto. Itulah yang diverifikasi pemilik.
+- 2026-12-21, verifikasi CP10 dan CP11: `check.py` semua `[OK]`, I1 sampai I9 sesuai, CI hijau; commit `edc6add`, tag
+  `v0.9.0`.
+- 2026-12-21, perencanaan (versi dokumen 1.8; tanpa perubahan kode): (1) Permintaan pemilik dipetakan ke CP12 sampai
+  CP14. Bahasa didahulukan agar kode baru langsung berbahasa Inggris; ekspor sebelum tata letak karena mengurangi
+  tombol. (2) Keputusan pemilik: tiap mode punya **daftar tema sendiri**; kualitas ukuran kecil diperbaiki **hanya
+  dengan penajaman** (desain tidak berubah, huruf tidak diperbesar); tab `Desain` memakai **bagian lipat dan gulir**.
+  (3) Usulan asisten, dipastikan di awal CP terkait: isi daftar tema isi huruf (titik awal: diturunkan dari 15 tema
+  yang ada, hanya latar, pengisi, aksen); pilihan karakter (hiragana, katakana, kanji) tetap dipakai bersama; preset
+  tetap menyimpan mode aktif saja (versi 1). (4) Temuan: pada 1080 x 700 ruang panel kiri sekitar 684 px, sedangkan
+  tab `Desain` mode isi huruf butuh 744 px (diukur di Xvfb), sehingga baris tombol preset tergencet. (5) Percobaan
+  ukuran 256 dan 128 px (ruang linear + unsharp mask radius 0,6, 80%, sebagai titik awal CP13): perbaikannya sedikit.
+  Huruf pengisi di bawah beberapa piksel tidak bisa tetap terbaca tanpa mengubah desain; batas ini diterima.
+  (6) Perkiraan kasar, dikunci di awal tiap CP: CP12 perubahan mekanis (beberapa ratus baris), CP13 sekitar 250,
+  CP14 sekitar 400 (dipecah bila melebihi 600).
+  (7) Tambahan pemilik di chat yang sama: galeri variasi **dihapus**. Dimasukkan ke CP12 supaya kode yang dibuang
+  tidak ikut diterjemahkan; ini juga melonggarkan ruang panel kanan untuk CP14.
 
 ## 11. Glosarium singkat
 
