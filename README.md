@@ -6,7 +6,7 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ![GUI](docs/gui.png)
 
-**Versi 0.9.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
+**Versi 0.12.0** | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
 
 | Mata | Mata (bulat) | Mata (washi) |
 |---|---|---|
@@ -33,7 +33,9 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 - **Semua font Jepang di sistem** dipindai otomatis (Windows, macOS, Linux), termasuk
   face di dalam file `.ttc`. Tiap font ditampilkan dengan persentase cakupan kanjinya.
   Karakter yang tidak ada di font otomatis dilewati, jadi tidak muncul kotak kosong.
-- **Tab Color:** 15 preset (Hinomaru `#BC002D`, Sakura, Ukiyo-e, Washi, Neon, Gold, dll.),
+- **Tema per desain:** 15 tema untuk eye, 16 untuk glyphfill (10 dari daftar eye yang warnanya berbeda di mode itu,
+  ditambah Sora, Kohaku, Wakaba, Fujiiro, Beni, Ai).
+- **Warna:** 15 preset (Hinomaru `#BC002D`, Sakura, Ukiyo-e, Washi, Neon, Gold, dll.),
   setiap warna bisa diubah, geser
   hue/saturasi/kecerahan, dan tombol tema acak.
 - **Karakter:** hiragana 46 + katakana 46 (dasar), kanji joyo (2136) + jinmeiyo (862),
@@ -68,17 +70,20 @@ GUI memakai Tkinter:
 python gui.py
 ```
 
-1. Tab **Design**: pilih Eye atau Glyph fill, atur seed dan opsi desain.
-   Kotak **Zona aman**: pilih Persegi atau Bulat (margin bawaan 8% dan 6%, bisa diubah).
+Semua pengaturan ada di panel kiri, dalam bagian yang bisa dilipat dan digulir.
+**Ganti desain (Eye atau Glyph fill) mengembalikan semua pengaturan ke bawaan** dan mengosongkan preview;
+pakai **Save preset** dulu bila ingin menyimpannya.
+
+1. Pilih **Eye** atau **Glyph fill**, atur seed.
+2. **Eye options** / **Glyph fill options**: opsi desain. Di Glyph fill, **Template** memilih huruf besar atau
+   bentuk ikon; **Load JSON** memakai bentuk buatan sendiri.
+3. **Font & characters** (awalnya terlipat): pilih font dari daftar (kolom cari tersedia), atur karakter.
+4. **Color** (awalnya terlipat): pilih tema atau ubah warna satu per satu.
+5. **Output & safe zone**: potong bulat, ukuran simpan, zona aman (Square atau Circle, margin bawaan 8% dan 6%).
    Garis panduan di preview: biru = batas potong bulat, kuning = zona aman (tidak ikut tersimpan).
-   Kotak **Ekspor**: pilih ukuran simpan.
-   **Save PNG** menulis satu ukuran; **All sizes + .ico** menulis `NAMA_16.png` sampai `NAMA_1024.png` dan `NAMA.ico`.
-   Ukuran di bawah 1024 ditajamkan otomatis.
-   Di opsi Glyph fill, **Template** memilih huruf besar atau bentuk ikon; **Load JSON** memakai bentuk buatan sendiri.
-2. Tab **Font & Characters**: pilih font dari daftar (kolom cari tersedia), atur karakter.
-3. Tab **Color**: pilih preset atau ubah warna satu per satu.
-4. **Create preview** (mode mata butuh beberapa detik; ada tombol Cancel).
-   Centang **Auto-preview** agar otomatis memperbarui (tiap perubahan memicu render ulang beberapa detik).
+6. **Create preview** (mode mata butuh beberapa detik; ada tombol Cancel), lalu **Save PNG** (satu ukuran) atau
+   **All sizes + .ico** (`NAMA_16.png` sampai `NAMA_1024.png` dan `NAMA.ico`).
+   Centang **Auto-preview** agar otomatis memperbarui.
 
 ## CLI
 
@@ -145,9 +150,9 @@ sebagai `--big-char` selama ada di font yang dipilih. Siluet dari gambar sendiri
 ## Font
 
 - Font sistem dipindai otomatis. Hasil pemindaian disimpan di `~/.agje/fonts_cache.json`
-  supaya pembukaan berikutnya cepat. Pakai **Pindai ulang** setelah memasang font baru.
+  supaya pembukaan berikutnya cepat. Pakai **Rescan** setelah memasang font baru.
 - Taruh file font di folder `fonts/` (tidak di-commit) atau tambahkan folder lain lewat
-  tombol **Tambah folder font**.
+  tombol **Add font folder**.
 - Varian CJK untuk Korea/China (mis. `Noto Sans CJK KR`) disembunyikan karena bukan font Jepang.
 - Daftar font gratis: https://fonts.google.com/?subset=japanese
 
@@ -200,7 +205,7 @@ Asal data kanji dan catatan font: [docs/DATA.md](docs/DATA.md). Panduan upload d
 - **Daftar font kosong / "Font Jepang tidak ketemu":** pasang font Jepang atau taruh di `fonts/`.
 - **Kanji tertentu tidak muncul:** font belum mencakupnya (lihat persentase di daftar font).
 - **Zona aman membuat gambar lebih kecil:** memang begitu; isi dikecilkan sekitar pusat sampai muat. Kecilkan margin atau matikan zona aman bila tidak perlu. Pada desain bawaan skalanya sekitar 0,85 sampai 0,89, jadi karakter ikut mengecil dengan perbandingan yang sama.
-- **Preview mata lambat:** turunkan **Kepadatan** (mis. 100.000) untuk eksplorasi cepat.
+- **Preview mata lambat:** turunkan **Density** (mis. 100.000) untuk eksplorasi cepat.
 
 ## Lisensi
 

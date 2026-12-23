@@ -3,6 +3,13 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.12.0 (2026-12-23)
+
+- CP14: tab `Font & Characters` dan `Color` dilebur ke satu panel berbagian lipat yang bisa digulir.
+- Ganti desain (Eye atau Glyph fill) mengembalikan semua pengaturan ke bawaan dan mengosongkan preview.
+- Tiap desain punya daftar tema sendiri. Baru untuk Glyph fill: Sora, Kohaku, Wakaba, Fujiiro, Beni, Ai.
+- Hasil gambar untuk tema lama tidak berubah.
+
 ## 0.11.0 (2026-12-23)
 
 - CP13: satu daftar ukuran simpan (16, 24, 32, 48, 64, 128, 256, 400, 512, 1024). Tombol **All sizes** dan **Set logo** digabung menjadi **All sizes + .ico**. CLI: `--all-sizes` menulis semua ukuran dan `.ico`; `--logo-set` dihapus.

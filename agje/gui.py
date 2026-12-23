@@ -16,9 +16,20 @@ from .cli import load_preset, save_preset, to_cli
 from .core import SAFE_DEFAULT_MARGIN, Cancelled, Options, S, render, safe_zone_px
 from .export import EXPORT_SIZES, save_all, save_png, sized_paths
 from .shapes import CUSTOM, load_shape_file
-from .themes import COLOR_FIELDS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
+from .themes import (
+    COLOR_FIELDS,
+    DEFAULT_THEME,
+    GLYPH_COLOR_FIELDS,
+    get_theme,
+    hex_to_rgb,
+    random_theme,
+    rgb_to_hex,
+    theme_names,
+)
 
 PREVIEW = 460
+PANEL_WIDTH = 430
+SAMPLE_WIDTH = 340
 SAMPLE_TEXT = "あいう アイウ 漢字 峠 渦"
 FILL_SIZE_LABELS = {"random": "Random (smallest to largest)", "depth": "By stroke depth"}
 SHAPE_LABELS = {
@@ -96,6 +107,77 @@ class Swatch(tk.Label):
         self.config(bg=rgb_to_hex(self.color))
 
 
+class Section(ttk.Frame):
+    """Collapsible block: a header button shows or hides `body`."""
+
+    def __init__(self, parent, title, opened=True):
+        super().__init__(parent)
+        self.title, self.opened = title, opened
+        self.header = ttk.Button(self, command=self.toggle)
+        self.header.pack(fill="x")
+        self.body = ttk.Frame(self, padding=(2, 6, 2, 4))
+        self._apply()
+
+    def toggle(self):
+        self.opened = not self.opened
+        self._apply()
+
+    def _apply(self):
+        self.header.config(text=("▾  " if self.opened else "▸  ") + self.title)
+        if self.opened:
+            self.body.pack(fill="x")
+        else:
+            self.body.pack_forget()
+
+
+class ScrollPanel(ttk.Frame):
+    """Vertically scrollable area; put widgets in `inner`."""
+
+    WHEEL = ("<MouseWheel>", "<Button-4>", "<Button-5>")
+
+    def __init__(self, parent, width):
+        super().__init__(parent)
+        self.rowconfigure(0, weight=1)
+        bg = ttk.Style().lookup("TFrame", "background")
+        self.canvas = tk.Canvas(self, width=width, highlightthickness=0, yscrollincrement=20)
+        if bg:
+            self.canvas.config(bg=bg)
+        sb = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
+        self.canvas.config(yscrollcommand=sb.set)
+        self.canvas.grid(row=0, column=0, sticky="ns")
+        sb.grid(row=0, column=1, sticky="ns")
+        self.inner = ttk.Frame(self.canvas, padding=(0, 0, 6, 0))
+        item = self.canvas.create_window(0, 0, window=self.inner, anchor="nw")
+        self.canvas.bind("<Configure>", lambda e: (self.canvas.itemconfig(item, width=e.width), self._resize()))
+        self.inner.bind("<Configure>", lambda e: self._resize())
+        for event in self.WHEEL:
+            self.bind_all(event, self._on_wheel, add="+")
+            # the default wheel binding of these widgets changes their value while the user only scrolls
+            for cls in ("TCombobox", "TSpinbox"):
+                self.bind_class(cls, event, self._wheel_instead)
+
+    def _resize(self):
+        height = self.inner.winfo_reqheight()
+        self.canvas.config(scrollregion=(0, 0, 0, height))
+        if height <= self.canvas.winfo_height():
+            self.canvas.yview_moveto(0)
+
+    def _scroll(self, e):
+        if self.inner.winfo_reqheight() > self.canvas.winfo_height():
+            up = e.num == 4 or e.delta > 0
+            self.canvas.yview_scroll(-3 if up else 3, "units")
+
+    def _wheel_instead(self, e):
+        self._scroll(e)
+        return "break"
+
+    def _on_wheel(self, e):
+        path = str(e.widget)
+        # lists (font list, drop-down list of a combobox) scroll themselves
+        if path.startswith(str(self)) and "popdown" not in path and not isinstance(e.widget, tk.Listbox):
+            self._scroll(e)
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -121,6 +203,9 @@ class App(tk.Tk):
         self._auto_job = None
         self._pending = False
         self._building = True
+        self.current_mode = "eye"
+        self.epoch = 0  # raised when a running render must be discarded
+        self._render_epoch = 0
 
         self._make_vars()
         self._build()
@@ -213,38 +298,40 @@ class App(tk.Tk):
         right = ttk.Frame(self, padding=(4, 8, 8, 8))
         right.grid(row=0, column=1, sticky="nsew")
 
-        nb = ttk.Notebook(left, width=400)
-        nb.pack(fill="both", expand=True)
-        self.nb = nb
-        self.tab_design = ttk.Frame(nb, padding=8)
-        self.tab_font = ttk.Frame(nb, padding=8)
-        self.tab_color = ttk.Frame(nb, padding=8)
-        nb.add(self.tab_design, text=" Design ")
-        nb.add(self.tab_font, text=" Font & Characters ")
-        nb.add(self.tab_color, text=" Color ")
-        self._build_design()
-        self._build_font()
-        self._build_color()
+        self.panel = ScrollPanel(left, PANEL_WIDTH)
+        self.panel.pack(fill="y", expand=True)
+        self._build_design(self.panel.inner)
         self._build_right(right)
 
-    def _build_design(self):
-        f = self.tab_design
-        row = ttk.Frame(f)
+    def _build_design(self, parent):
+        row = ttk.Frame(parent)
         row.pack(fill="x")
         ttk.Label(row, text="Design:").pack(side="left")
-        ttk.Radiobutton(row, text="Eye", variable=self.mode, value="eye", command=self._on_mode).pack(
-            side="left", padx=8
-        )
-        ttk.Radiobutton(row, text="Glyph fill", variable=self.mode, value="glyphfill", command=self._on_mode).pack(
-            side="left"
-        )
+        for text, val in (("Eye", "eye"), ("Glyph fill", "glyphfill")):
+            ttk.Radiobutton(row, text=text, variable=self.mode, value=val, command=self._on_mode_selected).pack(
+                side="left", padx=8
+            )
+        head = ttk.Frame(parent)
+        head.pack(fill="x")
+        self.sec_mode = Section(parent, "Eye options")
+        sec_font = Section(parent, "Font & characters", opened=False)
+        sec_color = Section(parent, "Color", opened=False)
+        sec_output = Section(parent, "Output & safe zone")
+        for sec in (self.sec_mode, sec_font, sec_color, sec_output):
+            sec.pack(fill="x", pady=(6, 0))
+        self._build_mode_options(self.sec_mode.body)
+        self._build_font(sec_font.body)
+        self._build_color(sec_color.body)
+        self._build_output(sec_output.body)
 
+        f = head
         row = ttk.Frame(f)
         row.pack(fill="x", pady=(3, 0))
         ttk.Label(row, text="Seed (layout):").pack(side="left")
         ttk.Spinbox(row, from_=0, to=999999, textvariable=self.seed, width=8).pack(side="left", padx=6)
         ttk.Button(row, text="Random seed", command=self._random_seed).pack(side="left")
 
+    def _build_output(self, f):
         ttk.Checkbutton(f, text="Circle crop (transparent PNG)", variable=self.circle).pack(anchor="w", pady=(3, 0))
         eb = ttk.LabelFrame(f, text="Export", padding=8)
         eb.pack(fill="x", pady=(3, 0))
@@ -266,7 +353,8 @@ class App(tk.Tk):
         ttk.Checkbutton(zb, text="Guides (blue: crop, yellow: zone)", variable=self.guide).pack(anchor="w")
         Slider(f, "Min size (0 = auto)", self.min_size, 0, 14).pack(fill="x", pady=(3, 0))
 
-        self.eye_box = ttk.LabelFrame(f, text="Eye options", padding=8)
+    def _build_mode_options(self, f):
+        self.eye_box = ttk.Frame(f)
         r = ttk.Frame(self.eye_box)
         r.pack(fill="x")
         ttk.Label(r, text="Outer ornaments:").pack(side="left")
@@ -282,7 +370,7 @@ class App(tk.Tk):
             anchor="w"
         )
 
-        self.glyph_box = ttk.LabelFrame(f, text="Glyph fill options", padding=8)
+        self.glyph_box = ttk.Frame(f)
         r = ttk.Frame(self.glyph_box)
         r.pack(fill="x")
         ttk.Label(r, text="Large character:").pack(side="left")
@@ -313,8 +401,7 @@ class App(tk.Tk):
             anchor="w"
         )
 
-    def _build_font(self):
-        f = self.tab_font
+    def _build_font(self, f):
         ttk.Label(f, text="Japanese fonts on this system", font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
         r = ttk.Frame(f)
         r.pack(fill="x", pady=(4, 2))
@@ -332,7 +419,7 @@ class App(tk.Tk):
         sb.pack(side="right", fill="y")
         self.font_list.bind("<<ListboxSelect>>", self._on_font_select)
 
-        self.font_info = ttk.Label(f, text="Scanning fonts...", foreground="gray", wraplength=370)
+        self.font_info = ttk.Label(f, text="Scanning fonts...", foreground="gray", wraplength=SAMPLE_WIDTH)
         self.font_info.pack(anchor="w", pady=(4, 2))
         self.font_sample = tk.Label(f, bg="#15151c", height=3)
         self.font_sample.pack(fill="x")
@@ -362,27 +449,28 @@ class App(tk.Tk):
             anchor="w"
         )
 
-    def _build_color(self):
-        f = self.tab_color
+    def _build_color(self, f):
         r = ttk.Frame(f)
         r.pack(fill="x")
         ttk.Label(r, text="Preset:").pack(side="left")
-        cb = ttk.Combobox(r, textvariable=self.preset, values=list(PRESETS), width=16, state="readonly")
+        cb = ttk.Combobox(r, textvariable=self.preset, values=theme_names("eye"), width=19, state="readonly")
         cb.pack(side="left", padx=6)
+        self.theme_box = cb
         cb.bind("<<ComboboxSelected>>", lambda e: self._apply_preset())
         ttk.Button(r, text="Random theme", command=self._random_theme).pack(side="left")
 
         grid = ttk.LabelFrame(f, text="Color (click a box to change)", padding=6)
         grid.pack(fill="x", pady=8)
-        self.swatches = {}
+        self.swatches, self.color_rows = {}, {}
         for i, (key, label) in enumerate(COLOR_FIELDS):
-            rr, cc = divmod(i, 1)
-            ttk.Label(grid, text=label, width=24).grid(row=i, column=0, sticky="w", pady=1)
+            name = ttk.Label(grid, text=label, width=24)
+            name.grid(row=i, column=0, sticky="w", pady=1)
             sw = Swatch(grid, getattr(self.theme, key), lambda k=key: self._pick_color(k))
             sw.grid(row=i, column=1, padx=6, pady=1)
             hx = ttk.Label(grid, text="", width=9, foreground="gray")
             hx.grid(row=i, column=2)
             self.swatches[key] = (sw, hx)
+            self.color_rows[key] = (name, sw, hx)
 
         adj = ttk.LabelFrame(f, text="Adjust all colors", padding=6)
         adj.pack(fill="x", pady=8)
@@ -427,11 +515,47 @@ class App(tk.Tk):
     def _set_status(self, msg):
         self.status.config(text=msg)
 
+    def _on_mode_selected(self):
+        """Switching the design returns every setting to the default of the chosen design."""
+        mode = self.mode.get()
+        if mode != self.current_mode:  # clicking the active design again keeps the settings
+            self.apply_options(Options(mode=mode))
+            self._set_status("Settings returned to defaults. Press 'Create preview'.")
+
     def _on_mode(self):
-        boxes = {"eye": self.eye_box, "glyphfill": self.glyph_box}
-        for box in boxes.values():
-            box.pack_forget()
-        boxes[self.mode.get()].pack(fill="x", pady=10)
+        """Show what belongs to the current design; a design change also drops the preview and view settings."""
+        mode = self.mode.get()
+        if mode != self.current_mode:
+            self.current_mode = mode
+            self._discard_preview()
+            self.auto.set(False)
+            self.guide.set(True)
+            self.font_search.set("")
+        eye = mode == "eye"
+        self.eye_box.pack_forget()
+        self.glyph_box.pack_forget()
+        (self.eye_box if eye else self.glyph_box).pack(fill="x")
+        self.sec_mode.title = "Eye options" if eye else "Glyph fill options"
+        self.sec_mode._apply()
+        self.theme_box.config(values=theme_names(mode))
+        labels = dict(COLOR_FIELDS if eye else GLYPH_COLOR_FIELDS)
+        for key, row in self.color_rows.items():
+            for widget in row:
+                widget.grid() if key in labels else widget.grid_remove()
+            if key in labels:
+                row[0].config(text=labels[key])
+
+    def _discard_preview(self):
+        """Remove the shown image and stop or ignore a render of the previous design."""
+        self.epoch += 1
+        self.cancel.set()
+        self._pending = False
+        if self._auto_job:
+            self.after_cancel(self._auto_job)
+            self._auto_job = None
+        self.image = self.image_opts = self.photo = None
+        self.preview.config(image="", text="No preview yet")
+        self.pbar["value"] = 0
 
     def _on_safe_zone(self):
         """Change the zone shape: margin returns to that shape's default (8 square, 6 circle)."""
@@ -510,9 +634,13 @@ class App(tk.Tk):
             else:
                 path, idx = fontlib.default_font()
                 self.font_info.config(text="Automatic: " + os.path.basename(path))
-            im = Image.new("RGB", (370, 56), "#15151c")
+            im = Image.new("RGB", (SAMPLE_WIDTH, 56), "#15151c")
             ImageDraw.Draw(im).text(
-                (185, 28), SAMPLE_TEXT, font=fontlib.load_pil_font(path, idx, 30), fill="#f0f0f5", anchor="mm"
+                (SAMPLE_WIDTH / 2, 28),
+                SAMPLE_TEXT,
+                font=fontlib.load_pil_font(path, idx, 30),
+                fill="#f0f0f5",
+                anchor="mm",
             )
             self._sample_photo = ImageTk.PhotoImage(im)
             self.font_sample.config(image=self._sample_photo, height=56)
@@ -601,7 +729,7 @@ class App(tk.Tk):
             self.w_kanji.set(o.weights[2])
             self.extra.set(o.extra_chars)
             self.theme = o.theme.copy()
-            self.preset.set(o.theme.name if o.theme.name in PRESETS else "")
+            self.preset.set(o.theme.name if o.theme.name in theme_names(o.mode) else "")
             self._reset_adjust()
             self.circle.set(o.circle)
             self.export_size.set(str(o.export_size))
@@ -647,6 +775,7 @@ class App(tk.Tk):
             messagebox.showerror("Invalid input", "A number field is empty or wrong.")
             return
         self._render_opts = o
+        self._render_epoch = self.epoch
         self.cancel.clear()
         self._set_busy(True)
         self._set_status("Starting...")
@@ -703,7 +832,12 @@ class App(tk.Tk):
             while True:
                 msg = self.q.get_nowait()
                 kind = msg[0]
-                if kind == "progress":
+                stale = self._render_epoch != self.epoch
+                if stale and kind == "progress":
+                    continue
+                if stale and kind in ("done", "cancelled", "error"):
+                    self._finish("Settings returned to defaults. Press 'Create preview'.")
+                elif kind == "progress":
                     self.pbar["value"] = msg[1]
                     self._set_status(msg[2])
                 elif kind == "done":

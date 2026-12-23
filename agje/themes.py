@@ -239,7 +239,32 @@ _add(
     )
 )
 
+# Themes made for glyph fill, where "sclera" is the fill color (added after the 15 above).
+_add(make("Sora", (8, 14, 24), (120, 215, 235), (20, 80, 120), (150, 230, 245), RED))
+_add(make("Kohaku", (14, 9, 6), (255, 190, 80), (130, 70, 10), (255, 210, 120), (230, 60, 40)))
+_add(make("Wakaba", (8, 16, 10), (160, 225, 120), (40, 100, 40), (190, 240, 150), (255, 235, 150)))
+_add(make("Fujiiro", (16, 10, 28), (190, 165, 255), (80, 50, 150), (210, 190, 255), (255, 120, 170)))
+_add(make("Beni (red on paper)", (244, 236, 224), RED, (120, 0, 30), RED, (30, 30, 36)))
+_add(make("Ai (indigo on paper)", (232, 234, 240), (30, 55, 120), (20, 35, 90), (60, 100, 170), RED))
+
 DEFAULT_THEME = "Hinomaru"
+
+# Theme names offered per design. Glyph fill uses only background, fill and accent, so it lists one theme
+# per distinct combination of those three (Teal, Amber, Green, Violet and Red would repeat Hinomaru).
+EYE_THEMES = tuple(PRESETS)[:15]
+GLYPH_THEMES = tuple(n for n in PRESETS if n not in ("Teal", "Amber", "Green", "Violet", "Red"))
+
+
+def theme_names(mode):
+    return GLYPH_THEMES if mode == "glyphfill" else EYE_THEMES
+
+
+# (key, GUI label) of the colors glyph fill uses
+GLYPH_COLOR_FIELDS = [
+    ("bg", "Background"),
+    ("sclera", "Fill characters"),
+    ("accent", "Accent (fill, outline)"),
+]
 
 
 def random_theme(seed=None, light=None):

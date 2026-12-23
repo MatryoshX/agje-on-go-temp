@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.9 | 2026-12-23 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.10 | 2026-12-23 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -125,8 +125,8 @@ file font di repo.
 | CP10 | Selesai (check.py semua OK, I1 sampai I9 sesuai, CI hijau) | v0.9.0 | 2026-12-20 (commit `edc6add`) |
 | CP11 | Selesai, digabung ke CP10 (satu paket, satu versi v0.9.0) | v0.9.0 | 2026-12-20 (commit `edc6add`) |
 | CP12 | Selesai (check.py semua OK, J1 sampai J6 sesuai, CI hijau) | v0.10.0 | 2026-12-23 (commit `95af5b5`) |
-| CP13 | Menunggu verifikasi pemilik | v0.11.0 | - |
-| CP14 | Direncanakan | v0.12.0 | - |
+| CP13 | Selesai (check.py semua OK, K1 sampai K9 sesuai, CI hijau) | v0.11.0 | 2026-12-23 (commit `010f43f`) |
+| CP14 | Menunggu verifikasi pemilik | v0.12.0 | - |
 
 Tanggal "Selesai" = tanggal commit masuk ke GitHub.
 
@@ -462,6 +462,20 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   konsekuensi yang diterima: preset berukuran baru ditolak oleh 0.10.0 ke bawah. (4) Warna dan alfa diperkecil
   terkali-alfa agar tepi potong bulat tidak berpinggiran (tes dengan warna tersembunyi hitam dan putih).
   Tidak ada perubahan dependensi atau kode render; PNG 1024 identik dengan 0.10.0 (4 kasus di sandbox).
+- 2026-12-23, verifikasi CP13: `check.py` semua `[OK]`, K1 sampai K9 sesuai, CI hijau; commit `010f43f`, tag `v0.11.0`.
+
+- 2026-12-23, CP14 (versi 0.12.0): (1) Perubahan dari rencana, keputusan pemilik: pengaturan tidak diingat per
+  desain; **ganti desain mengembalikan semua pengaturan ke bawaan** (termasuk font, warna, karakter, seed, ekspor,
+  zona aman) dan mengosongkan preview; setelah program ditutup juga bawaan. Mengklik desain yang sedang aktif tidak
+  mereset. Muat preset menerapkan seluruh isinya. Bagian yang terlipat atau terbuka tidak ikut direset. Folder font
+  tambahan tetap diingat. (2) Temuan: isi huruf hanya memakai latar, pengisi, aksen, sehingga Teal, Amber, Green,
+  Violet, Red menghasilkan gambar identik dengan Hinomaru. Keputusan pemilik: daftar isi huruf = 10 tema unik + tema
+  baru berpengisi warna (Sora, Kohaku, Wakaba, Fujiiro, Beni, Ai). Nama lama tetap diterima CLI dan preset.
+  (3) Bagian `Font & characters` dan `Color` awalnya terlipat; opsi desain dan `Output & safe zone` terbuka. Roda
+  mouse di atas combobox atau spinbox menggulir panel, tidak mengubah nilai. (4) Panel kiri dilebarkan ke 430 px
+  agar slider warna tidak terpotong; kontrol warna Glyph fill hanya tiga. (5) Ikut diperbaiki: preview desain lama
+  tidak lagi bisa tersimpan dengan nama desain baru.
+  Tidak ada perubahan dependensi, format preset, atau kode render.
 
 ## 11. Glosarium singkat
 
