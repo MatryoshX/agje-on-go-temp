@@ -1,4 +1,4 @@
-"""Tes zona aman (CP4): python -m unittest discover -s tests -v"""
+"""Safe zone tests (CP4): python -m unittest discover -s tests -v"""
 
 import os
 import shlex
@@ -26,7 +26,7 @@ def _have_font():
 
 
 def outside_zone_mask(opts):
-    """Piksel yang sepenuhnya di luar zona aman (persegi atau bulat) untuk opsi ini."""
+    """Pixels entirely outside the safe zone (square or circle) for these options."""
     zone = core.safe_zone_px(opts)
     yy, xx = np.mgrid[0:S, 0:S]
     if opts.safe_zone == "square":
@@ -36,7 +36,7 @@ def outside_zone_mask(opts):
 
 
 def content_mask(img, opts):
-    """Piksel yang berbeda dari warna latar tema (selisih sekecil apa pun dihitung)."""
+    """Pixels differing from the theme background (any difference counts)."""
     arr = np.asarray(img.convert("RGB")).astype(int)
     return np.abs(arr - np.array(opts.theme.bg)).sum(axis=2) > 0
 
@@ -62,8 +62,8 @@ class ZoneGeometryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 core.validate_safe_zone(bad)
             with self.assertRaises(ValueError):
-                core.render(bad)  # gagal sebelum font dibuka
-        core.validate_safe_zone(core.Options())  # mati: margin tidak diperiksa
+                core.render(bad)  # fails before the font is opened
+        core.validate_safe_zone(core.Options())  # off: margin is not checked
 
     def test_extent(self):
         e = core.Extent()
@@ -74,14 +74,14 @@ class ZoneGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(e.radius, 320)
 
     def test_old_preset_has_zone_off(self):
-        o = core.Options.from_dict({"mode": "eye", "seed": 2})  # preset lama tanpa bidang zona aman
+        o = core.Options.from_dict({"mode": "eye", "seed": 2})  # old preset without safe zone fields
         self.assertEqual((o.safe_zone, o.safe_margin), ("off", None))
         o2 = core.Options.from_dict(core.Options(safe_zone="circle", safe_margin=7.5).to_dict())
         self.assertEqual((o2.safe_zone, o2.safe_margin), ("circle", 7.5))
 
 
 class FitTests(unittest.TestCase):
-    """fit_to_zone diuji tanpa font: gambar buatan dengan kotak yang memenuhi kanvas."""
+    """fit_to_zone tested without a font: a made-up image with a box filling the canvas."""
 
     def _full_image(self, opts):
         img = Image.new("RGB", (S, S), tuple(opts.theme.bg))
@@ -92,7 +92,7 @@ class FitTests(unittest.TestCase):
         for shape in ("square", "circle"):
             o = core.Options(safe_zone=shape)
             ext = core.Extent()
-            ext.add_box(core.CX, core.CY, S / 2)  # isi memenuhi kanvas
+            ext.add_box(core.CX, core.CY, S / 2)  # content fills the canvas
             out = core.fit_to_zone(self._full_image(o), o, ext)
             self.assertEqual(out.size, (S, S))
             self.assertFalse((content_mask(out, o) & outside_zone_mask(o)).any(), shape)
@@ -101,7 +101,7 @@ class FitTests(unittest.TestCase):
     def test_never_enlarges(self):
         o = core.Options(safe_zone="square")
         ext = core.Extent()
-        ext.add_box(core.CX, core.CY, 100)  # isi kecil, sudah di dalam zona
+        ext.add_box(core.CX, core.CY, 100)  # small content, already inside the zone
         img = self._full_image(o)
         self.assertIs(core.fit_to_zone(img, o, ext), img)
 
@@ -111,7 +111,7 @@ class FitTests(unittest.TestCase):
         self.assertIs(core.fit_to_zone(img, o, core.Extent()), img)
 
 
-@unittest.skipUnless(_have_font(), "tidak ada font Jepang di sistem")
+@unittest.skipUnless(_have_font(), "no Japanese font on this system")
 class RenderSafeZoneTests(unittest.TestCase):
     CASES = (
         ("eye", {"density": 30000}),
@@ -128,11 +128,11 @@ class RenderSafeZoneTests(unittest.TestCase):
                     img = core.render(o)
                     content = content_mask(img, o)
                     label = f"{mode} {extra} {shape} margin={margin}"
-                    self.assertTrue(content.sum() > 500, f"gambar hampir kosong: {label}")
+                    self.assertTrue(content.sum() > 500, f"image is nearly empty: {label}")
                     self.assertFalse((content & outside_zone_mask(o)).any(), label)
 
     def _extent_of(self, opts):
-        """Render lalu kembalikan objek Extent yang dipakai (dimata-matai)."""
+        """Render, then return the Extent object that was used (spied on)."""
         made = []
 
         class Spy(core.Extent):
@@ -145,7 +145,7 @@ class RenderSafeZoneTests(unittest.TestCase):
         return made[-1]
 
     def test_eye_background_field_is_bounded(self):
-        """Karakter latar mata dibatasi ke cincin luar, jadi isi tidak mengecil menjadi persegi kecil."""
+        """Eye background characters are limited to the outer ring, so content does not shrink to a small square."""
         o = core.Options(mode="eye", density=30000, bg_chars=True, safe_zone="circle")
         self.assertLessEqual(self._extent_of(o).radius, core.BG_FIELD_RADIUS + 25)
         o.safe_zone = "off"

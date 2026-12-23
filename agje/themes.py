@@ -1,4 +1,4 @@
-"""Tema warna: preset, penyesuaian global (hue/saturasi/kecerahan), tema acak."""
+"""Color themes: presets, global adjustment (hue/saturation/brightness), random themes."""
 
 import colorsys
 import random
@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 Color = tuple  # (r, g, b), 0-255
 
-RED = (188, 0, 45)  # #BC002D, merah bendera Jepang
+RED = (188, 0, 45)  # #BC002D, red of the Japanese flag
 
 
 def hex_to_rgb(h):
@@ -14,7 +14,7 @@ def hex_to_rgb(h):
     if len(h) == 3:
         h = "".join(c * 2 for c in h)
     if len(h) != 6:
-        raise ValueError(f"Warna hex tidak valid: {h!r}")
+        raise ValueError(f"Invalid hex color: {h!r}")
     return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
 
 
@@ -31,20 +31,20 @@ def _clamp(c):
     return tuple(int(max(0, min(255, round(v)))) for v in c)
 
 
-# Bidang warna tunggal: (kunci, label untuk GUI)
+# Single color fields: (key, GUI label)
 COLOR_FIELDS = [
-    ("bg", "Latar belakang"),
-    ("accent", "Aksen (cincin, orb, sinar)"),
-    ("sclera", "Mata: sklera"),
-    ("iris_outer", "Mata: iris luar"),
-    ("iris_inner", "Mata: iris dalam"),
-    ("pupil", "Mata: pupil"),
-    ("highlight", "Mata: highlight"),
-    ("outline", "Mata: garis kelopak"),
-    ("ring", "Ornamen: cincin luar"),
-    ("ray", "Ornamen: sinar"),
-    ("orb_alt", "Ornamen: orb alternatif"),
-    ("bg_chars", "Karakter latar (redup)"),
+    ("bg", "Background"),
+    ("accent", "Accent (rings, orbs, rays)"),
+    ("sclera", "Eye: sclera"),
+    ("iris_outer", "Eye: outer iris"),
+    ("iris_inner", "Eye: inner iris"),
+    ("pupil", "Eye: pupil"),
+    ("highlight", "Eye: highlight"),
+    ("outline", "Eye: eyelid line"),
+    ("ring", "Ornament: outer ring"),
+    ("ray", "Ornament: rays"),
+    ("orb_alt", "Ornament: alternate orb"),
+    ("bg_chars", "Background characters (faint)"),
 ]
 COLOR_KEYS = [k for k, _ in COLOR_FIELDS]
 
@@ -65,7 +65,7 @@ class Theme:
     orb_alt: Color = (230, 230, 238)
     bg_chars: Color = (30, 30, 42)
 
-    # ---- serialisasi ----
+    # ---- serialization ----
     def to_dict(self):
         d = {"name": self.name}
         for k in COLOR_KEYS:
@@ -84,9 +84,9 @@ class Theme:
     def copy(self):
         return Theme.from_dict(self.to_dict())
 
-    # ---- penyesuaian global ----
+    # ---- global adjustment ----
     def adjusted(self, hue=0.0, sat=1.0, bright=1.0):
-        """Geser hue (derajat), kalikan saturasi dan kecerahan pada semua warna."""
+        """Shift hue (degrees), multiply saturation and brightness on all colors."""
         if hue == 0 and sat == 1 and bright == 1:
             return self
 
@@ -104,7 +104,7 @@ class Theme:
 
 
 def make(name, bg, sclera, iris_outer, iris_inner, accent, **over):
-    """Buat tema; warna lain diturunkan otomatis dari bg dan sclera."""
+    """Build a theme; other colors are derived from bg and sclera."""
     t = Theme(
         name=name,
         bg=bg,
@@ -173,7 +173,7 @@ _add(
 )
 _add(
     make(
-        "Sumi (monokrom)",
+        "Sumi (mono)",
         (10, 10, 10),
         (235, 235, 235),
         (70, 70, 70),
@@ -183,7 +183,7 @@ _add(
 )
 _add(
     make(
-        "Washi (kertas)",
+        "Washi (paper)",
         (236, 228, 212),
         (38, 34, 34),
         (120, 0, 30),
@@ -210,7 +210,7 @@ _add(
 )
 _add(
     make(
-        "Emas",
+        "Gold",
         (10, 8, 6),
         (245, 235, 205),
         (120, 80, 10),
@@ -230,7 +230,7 @@ _add(
 )
 _add(
     make(
-        "Senja",
+        "Dusk",
         (18, 8, 20),
         (255, 238, 224),
         (110, 30, 120),
@@ -243,7 +243,7 @@ DEFAULT_THEME = "Hinomaru"
 
 
 def random_theme(seed=None, light=None):
-    """Tema acak dengan skema harmonis (analogus, komplementer, atau triadik)."""
+    """Random theme with a harmonious scheme (analogous, complementary or triadic)."""
     rng = random.Random(seed)
     if light is None:
         light = rng.random() < 0.12
@@ -273,14 +273,24 @@ def random_theme(seed=None, light=None):
             orb_alt=hsv(h0, 0.3, 0.22),
             bg_chars=hsv(h0, 0.1, 0.84),
         )
-    return make(f"Acak {seed if seed is not None else ''}".strip(), bg, sclera, io, ii, accent, **extra)
+    return make(f"Random {seed if seed is not None else ''}".strip(), bg, sclera, io, ii, accent, **extra)
+
+
+# preset names used up to 0.9.0, still accepted
+OLD_NAMES = {
+    "sumi (monokrom)": "Sumi (mono)",
+    "washi (kertas)": "Washi (paper)",
+    "emas": "Gold",
+    "senja": "Dusk",
+}
 
 
 def get_theme(name):
+    name = OLD_NAMES.get(name.lower(), name)
     if name not in PRESETS:
         low = {k.lower(): k for k in PRESETS}
         if name.lower() in low:
             name = low[name.lower()]
         else:
-            raise KeyError(f"Tema tidak dikenal: {name!r}. Pilihan: {', '.join(PRESETS)}")
+            raise KeyError(f"Unknown theme: {name!r}. Choices: {', '.join(PRESETS)}")
     return PRESETS[name].copy()

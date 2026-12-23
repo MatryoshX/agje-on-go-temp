@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Titik masuk CLI. Contoh: python nirmana.py eye --theme Sakura --circle"""
+"""CLI entry point. Example: python nirmana.py eye --theme Sakura --circle"""
 
 from agje.cli import main
 

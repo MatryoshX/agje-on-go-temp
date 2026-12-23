@@ -1,31 +1,32 @@
-"""Ekspor: penyimpanan PNG dengan ukuran pilihan (1024, 512, 400) dan set logo aplikasi (PNG 16 sampai 1024 + .ico).
+"""Export: PNG saving at a chosen size (1024, 512, 400) and app logo sets (PNG 16 to 1024 + .ico).
 
-Modul ini hanya mengolah gambar dan berkas; tidak tahu apa pun tentang GUI atau CLI.
+This module only handles images and files; it knows nothing about the GUI or CLI.
 """
 
 import os
 
 from PIL import Image
 
-EXPORT_SIZES = (1024, 512, 400)  # sisi PNG hasil (px); 1024 = ukuran render asli
-LOGO_SIZES = (16, 24, 32, 48, 64, 128, 256, 512, 1024)  # set logo aplikasi (CP11)
-ICO_MAX = 256  # format .ico tidak memuat ukuran di atas 256 px
+EXPORT_SIZES = (1024, 512, 400)  # output PNG side (px); 1024 = native render size
+LOGO_SIZES = (16, 24, 32, 48, 64, 128, 256, 512, 1024)  # app logo set (CP11)
+ICO_MAX = 256  # the .ico format holds no sizes above 256 px
 
 
 def validate_size(size):
     if size not in EXPORT_SIZES:
-        raise ValueError(f"Ukuran ekspor harus salah satu dari {', '.join(map(str, EXPORT_SIZES))}, bukan {size!r}.")
+        raise ValueError(f"Export size must be one of {', '.join(map(str, EXPORT_SIZES))}, bukan {size!r}.")
 
 
 def export_image(img, size):
-    """Perkecil hasil 1024 px ke ukuran pilihan (LANCZOS). Pillow memperkecil RGBA sebagai alfa-terkali,
-    jadi tepi potong bulat tidak berpinggiran gelap atau terang (dijaga tes)."""
+    """Resize the 1024 px result to the chosen size (LANCZOS). Pillow resizes RGBA premultiplied,
+    so circle crop edges get no dark or light fringe (covered by a test).
+    """
     validate_size(size)
     return export_image_any(img, size)
 
 
 def sized_paths(path):
-    """Nama berkas untuk 'simpan semua ukuran': hasil.png -> hasil_1024.png, hasil_512.png, hasil_400.png."""
+    """File names for "save all sizes": result.png -> result_1024.png, result_512.png, result_400.png."""
     stem, _ = os.path.splitext(path)
     return {size: f"{stem}_{size}.png" for size in EXPORT_SIZES}
 
@@ -38,21 +39,21 @@ def save_png(img, path, size=1024):
 
 
 def save_all(img, path):
-    """Simpan ketiga ukuran dari satu hasil render. Kembalikan daftar berkas yang ditulis."""
+    """Save all three sizes from one render. Returns the files written."""
     return [save_png(img, p, size) for size, p in sized_paths(path).items()]
 
 
 def logo_paths(path):
-    """Nama berkas set logo: hasil.png -> hasil_16.png ... hasil_1024.png dan hasil.ico."""
+    """Logo set file names: result.png -> result_16.png ... result_1024.png and result.ico."""
     stem, _ = os.path.splitext(path)
     return {size: f"{stem}_{size}.png" for size in LOGO_SIZES}, f"{stem}.ico"
 
 
 def save_logo_set(img, path):
-    """Tulis PNG tiap ukuran di LOGO_SIZES dan satu .ico berisi semua ukuran sampai ICO_MAX.
+    """Write a PNG for each size in LOGO_SIZES and one .ico with all sizes up to ICO_MAX.
 
-    Tiap ukuran diperkecil langsung dari render 1024 px (LANCZOS), bukan berantai, dan bingkai .ico memakai
-    gambar itu apa adanya (Pillow tidak mengecilkan ulang). Kembalikan daftar berkas yang ditulis.
+    Each size is resized directly from the 1024 px render (LANCZOS), not chained, and the .ico frames
+    use those images as they are (Pillow does not resize again). Returns the files written.
     """
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     pngs, ico = logo_paths(path)
@@ -69,7 +70,7 @@ def save_logo_set(img, path):
 
 
 def export_image_any(img, size):
-    """Seperti export_image tetapi untuk ukuran apa pun (dipakai set logo)."""
+    """Like export_image but for any size (used by logo sets)."""
     if img.size == (size, size):
         return img
     return img.resize((size, size), Image.LANCZOS)

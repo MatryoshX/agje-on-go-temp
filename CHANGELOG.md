@@ -3,6 +3,10 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.10.0 (2026-12-22)
+
+- CP12: galeri variasi dihapus; komentar, teks GUI dan CLI berbahasa Inggris; label tombol tanpa `...`; tombol preset pindah ke bawah preview; tab Desain dirapatkan. Preset warna Sumi (monokrom), Washi (kertas), Emas, Senja menjadi Sumi (mono), Washi (paper), Gold, Dusk (nama lama tetap diterima). Hasil gambar tidak berubah.
+
 ## 0.9.0 (2026-12-20)
 
 - Baru: **bentuk ikon** untuk `glyphfill` (CP10). `--shape heart|star|shield|padlock|sakura|crescent|house|drop|cloud|bolt` memakai bentuk yang digambar lewat kode sebagai cetakan, menggantikan huruf besar; isinya tetap huruf kecil di dalam bentuk (isi area). Di GUI: kotak **Cetakan** di opsi Isi huruf.

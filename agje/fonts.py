@@ -1,4 +1,4 @@
-"""Pencarian font Jepang di sistem dan pengecekan cakupan karakternya."""
+"""Find Japanese system fonts and check their character coverage."""
 
 import json
 import os
@@ -36,8 +36,8 @@ class FontInfo:
     index: int
     family: str
     style: str
-    kana: float  # 0..1, cakupan hiragana+katakana dasar
-    kanji: float  # 0..1, cakupan joyo+jinmeiyo
+    kana: float  # 0..1, basic hiragana+katakana coverage
+    kanji: float  # 0..1, joyo+jinmeiyo coverage
 
     @property
     def label(self):
@@ -50,7 +50,7 @@ class FontInfo:
 
 
 # --------------------------------------------------------------------------
-# Konfigurasi pengguna (folder font tambahan)
+# User configuration (extra font folders)
 # --------------------------------------------------------------------------
 def load_config():
     try:
@@ -114,7 +114,7 @@ def add_font_dir(path):
 
 
 # --------------------------------------------------------------------------
-# Inspeksi font
+# Font inspection
 # --------------------------------------------------------------------------
 def _cov(cmap, cps):
     return sum(1 for c in cps if c in cmap) / len(cps)
@@ -166,15 +166,15 @@ _NON_JP = re.compile(r"(^|[\s_-])(SC|TC|HK|KR|CN|TW|HC)$", re.I)
 
 
 def is_non_japanese_variant(family):
-    """Varian CJK untuk Korea/China (mis. 'Noto Sans CJK KR'): ikut kana, tapi bukan font Jepang."""
+    """CJK variants for Korea/China (e.g. 'Noto Sans CJK KR'): they include kana but are not Japanese fonts."""
     return bool(_NON_JP.search(family.strip()))
 
 
 def scan_fonts(extra_dirs=(), use_cache=True, progress=None, include_other_cjk=False):
-    """Kembalikan semua font (dan face dalam .ttc) yang mendukung hiragana + katakana.
+    """Return all fonts (and faces in .ttc) that support hiragana + katakana.
 
-    Varian CJK Korea/China disaring kecuali include_other_cjk=True. Font duplikat
-    (family + style sama) hanya ditampilkan sekali.
+    Korean/Chinese CJK variants are filtered unless include_other_cjk=True. Duplicate fonts
+    (same family + style) are listed once.
     """
     if not HAVE_FONTTOOLS:
         return []
@@ -224,7 +224,7 @@ def scan_fonts(extra_dirs=(), use_cache=True, progress=None, include_other_cjk=F
 
 @lru_cache(maxsize=64)
 def font_charset(path, index=0):
-    """Himpunan code point yang ada di font. None bila tidak bisa dibaca."""
+    """Set of code points in the font. None if unreadable."""
     if not HAVE_FONTTOOLS:
         return None
     try:
@@ -249,7 +249,7 @@ def load_pil_font(path, index, size):
 
 
 # --------------------------------------------------------------------------
-# Pemilihan font
+# Font selection
 # --------------------------------------------------------------------------
 DEFAULT_CANDIDATES = [
     ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 0),
@@ -265,7 +265,7 @@ DEFAULT_CANDIDATES = [
 
 
 def default_font():
-    """Font bawaan tanpa pemindaian penuh: path pertama yang ada."""
+    """Default font without a full scan: the first path that exists."""
     for d in PROJECT_FONT_DIR.glob("*"):
         if d.suffix.lower() in FONT_EXT:
             return str(d), 0
@@ -276,11 +276,11 @@ def default_font():
     if infos:
         best = max(infos, key=lambda f: (f.kanji, "bold" in f.style.lower()))
         return best.path, best.index
-    raise RuntimeError("Font Jepang tidak ketemu. Pasang font Jepang atau taruh file .ttf/.otf di folder fonts/.")
+    raise RuntimeError("No Japanese font found. Install one or put .ttf/.otf files in the fonts/ folder.")
 
 
 def find_by_name(query, infos=None):
-    """Cari font berdasarkan potongan nama (tidak peka huruf besar/kecil)."""
+    """Find a font by part of its name (case-insensitive)."""
     infos = infos if infos is not None else scan_fonts()
     q = query.lower()
     hits = [f for f in infos if q in f"{f.family} {f.style}".lower()]

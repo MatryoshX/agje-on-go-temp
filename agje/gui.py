@@ -1,4 +1,4 @@
-"""Antarmuka grafis sederhana (Tkinter). Jalankan: python gui.py"""
+"""Simple graphical interface (Tkinter). Run: python gui.py"""
 
 import os
 import queue
@@ -19,33 +19,31 @@ from .shapes import CUSTOM, load_shape_file
 from .themes import COLOR_FIELDS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
 PREVIEW = 460
-THUMB = 118
-N_VARIANTS = 6
 SAMPLE_TEXT = "あいう アイウ 漢字 峠 渦"
-FILL_SIZE_LABELS = {"random": "Acak (terkecil sampai terbesar)", "depth": "Menurut kedalaman goresan"}
+FILL_SIZE_LABELS = {"random": "Random (smallest to largest)", "depth": "By stroke depth"}
 SHAPE_LABELS = {
-    "": "Huruf besar",
-    "heart": "Hati",
-    "star": "Bintang",
-    "shield": "Perisai",
-    "padlock": "Gembok",
+    "": "Large character",
+    "heart": "Heart",
+    "star": "Star",
+    "shield": "Shield",
+    "padlock": "Padlock",
     "sakura": "Sakura",
-    "crescent": "Bulan sabit",
-    "house": "Rumah",
-    "drop": "Tetesan",
-    "cloud": "Awan",
-    "bolt": "Petir",
-    CUSTOM: "Dari berkas JSON",
+    "crescent": "Crescent",
+    "house": "House",
+    "drop": "Drop",
+    "cloud": "Cloud",
+    "bolt": "Bolt",
+    CUSTOM: "From JSON file",
 }
 
 
 def d_fill_size():
-    """Nilai bawaan ukuran pengisi (dari Options), dipakai bila pilihan di GUI tidak dikenal."""
+    """Default fill size (from Options), used when the GUI choice is unknown."""
     return Options().fill_size
 
 
 class Slider(ttk.Frame):
-    """Label + slider + nilai, terhubung ke tk.IntVar / tk.DoubleVar."""
+    """Label + slider + value, bound to tk.IntVar / tk.DoubleVar."""
 
     def __init__(self, parent, text, var, lo, hi, step=1, fmt="{:.0f}"):
         super().__init__(parent)
@@ -86,7 +84,7 @@ class Slider(ttk.Frame):
 
 
 class Swatch(tk.Label):
-    """Kotak warna yang bisa diklik."""
+    """Clickable color box."""
 
     def __init__(self, parent, color, command):
         super().__init__(parent, width=7, relief="ridge", bd=2, cursor="hand2")
@@ -114,11 +112,9 @@ class App(tk.Tk):
         self.fonts, self.font_view = [], []
         self.font_path, self.font_index = "", 0
         self.image = None
-        self.image_opts = None  # pengaturan yang dipakai untuk self.image (dasar garis panduan)
+        self.image_opts = None  # settings used for self.image (basis for guide lines)
         self._render_opts = None
         self.photo = None
-        self.thumbs = [None] * N_VARIANTS
-        self.variants = [None] * N_VARIANTS
         self.q = queue.Queue()
         self.cancel = threading.Event()
         self.busy = False
@@ -133,7 +129,7 @@ class App(tk.Tk):
         self.after(60, self._poll)
         self.protocol("WM_DELETE_WINDOW", self._quit)
         self._scan_fonts_async(use_cache=True)
-        self._set_status("Siap. Tekan 'Buat preview'.")
+        self._set_status("Ready. Press 'Create preview'.")
 
     # ------------------------------------------------------------------ vars
     def _make_vars(self):
@@ -142,7 +138,7 @@ class App(tk.Tk):
         V.mode = tk.StringVar(value="eye")
         V.seed = tk.IntVar(value=d.seed)
         V.circle = tk.BooleanVar(value=d.circle)
-        V.export_size = tk.StringVar(value=str(d.export_size))  # tidak memicu render ulang: hanya saat menyimpan
+        V.export_size = tk.StringVar(value=str(d.export_size))  # does not trigger a new render: used only when saving
         V.min_size = tk.IntVar(value=d.min_size)
         V.safe_zone = tk.StringVar(value=d.safe_zone)
         V.safe_margin = tk.DoubleVar(value=SAFE_DEFAULT_MARGIN["square"])
@@ -157,7 +153,7 @@ class App(tk.Tk):
         V.fill_size = tk.StringVar(value=FILL_SIZE_LABELS[d.fill_size])
         V.fill_max = tk.IntVar(value=d.fill_max)
         V.fill_attempts = tk.IntVar(value=d.fill_attempts)
-        V.fill_accent = tk.DoubleVar(value=d.fill_accent * 100)  # persen di GUI, porsi 0..1 di Options
+        V.fill_accent = tk.DoubleVar(value=d.fill_accent * 100)  # percent in the GUI, 0..1 share in Options
         V.outline_accent = tk.BooleanVar(value=d.outline_accent)
         V.use_hira = tk.BooleanVar(value=True)
         V.use_kata = tk.BooleanVar(value=True)
@@ -172,7 +168,6 @@ class App(tk.Tk):
         V.sat = tk.DoubleVar(value=1.0)
         V.bright = tk.DoubleVar(value=1.0)
         V.auto = tk.BooleanVar(value=False)
-        V.variant_kind = tk.StringVar(value="Susunan (seed acak)")
         V.font_search = tk.StringVar(value="")
         self._auto_vars = [
             V.mode,
@@ -207,7 +202,7 @@ class App(tk.Tk):
         ]
         for v in self._auto_vars:
             v.trace_add("write", lambda *_: self._changed())
-        V.guide.trace_add("write", lambda *_: self._draw_preview())  # hanya tampilan, tanpa render ulang
+        V.guide.trace_add("write", lambda *_: self._draw_preview())  # display only, no new render
 
     # ------------------------------------------------------------------- UI
     def _build(self):
@@ -224,117 +219,107 @@ class App(tk.Tk):
         self.tab_design = ttk.Frame(nb, padding=8)
         self.tab_font = ttk.Frame(nb, padding=8)
         self.tab_color = ttk.Frame(nb, padding=8)
-        nb.add(self.tab_design, text=" Desain ")
-        nb.add(self.tab_font, text=" Font & Karakter ")
-        nb.add(self.tab_color, text=" Warna ")
+        nb.add(self.tab_design, text=" Design ")
+        nb.add(self.tab_font, text=" Font & Characters ")
+        nb.add(self.tab_color, text=" Color ")
         self._build_design()
         self._build_font()
         self._build_color()
         self._build_right(right)
-        pr = ttk.Frame(left)
-        pr.pack(fill="x", pady=(6, 0))
-        ttk.Button(pr, text="Muat preset...", command=self.load_preset).pack(side="left")
-        ttk.Button(pr, text="Simpan preset...", command=self.save_preset).pack(side="left", padx=4)
 
     def _build_design(self):
         f = self.tab_design
         row = ttk.Frame(f)
         row.pack(fill="x")
-        ttk.Label(row, text="Desain:").pack(side="left")
-        ttk.Radiobutton(row, text="Mata", variable=self.mode, value="eye", command=self._on_mode).pack(
+        ttk.Label(row, text="Design:").pack(side="left")
+        ttk.Radiobutton(row, text="Eye", variable=self.mode, value="eye", command=self._on_mode).pack(
             side="left", padx=8
         )
-        ttk.Radiobutton(row, text="Isi huruf", variable=self.mode, value="glyphfill", command=self._on_mode).pack(
+        ttk.Radiobutton(row, text="Glyph fill", variable=self.mode, value="glyphfill", command=self._on_mode).pack(
             side="left"
         )
 
         row = ttk.Frame(f)
-        row.pack(fill="x", pady=(10, 0))
-        ttk.Label(row, text="Seed (susunan):").pack(side="left")
+        row.pack(fill="x", pady=(3, 0))
+        ttk.Label(row, text="Seed (layout):").pack(side="left")
         ttk.Spinbox(row, from_=0, to=999999, textvariable=self.seed, width=8).pack(side="left", padx=6)
-        ttk.Button(row, text="Acak seed", command=self._random_seed).pack(side="left")
+        ttk.Button(row, text="Random seed", command=self._random_seed).pack(side="left")
 
-        ttk.Checkbutton(f, text="Potong bulat (PNG transparan)", variable=self.circle).pack(anchor="w", pady=(8, 0))
-        eb = ttk.LabelFrame(f, text="Ekspor", padding=8)
-        eb.pack(fill="x", pady=(8, 0))
+        ttk.Checkbutton(f, text="Circle crop (transparent PNG)", variable=self.circle).pack(anchor="w", pady=(3, 0))
+        eb = ttk.LabelFrame(f, text="Export", padding=8)
+        eb.pack(fill="x", pady=(3, 0))
         er = ttk.Frame(eb)
         er.pack(fill="x")
-        ttk.Label(er, text="Ukuran saat disimpan (px):").pack(side="left")
+        ttk.Label(er, text="Saved size (px):").pack(side="left")
         ttk.Combobox(
             er, textvariable=self.export_size, values=[str(n) for n in EXPORT_SIZES], width=6, state="readonly"
         ).pack(side="left", padx=6)
-        ttk.Button(eb, text="Set logo (.ico)...", command=self.save_logo).pack(anchor="w", pady=(6, 0))
-        zb = ttk.LabelFrame(f, text="Zona aman (isi tidak terpotong)", padding=8)
-        zb.pack(fill="x", pady=(8, 0))
+        ttk.Button(eb, text="Set logo (.ico)", command=self.save_logo).pack(anchor="w", pady=(6, 0))
+        zb = ttk.LabelFrame(f, text="Safe zone (content is not cut off)", padding=8)
+        zb.pack(fill="x", pady=(3, 0))
         r = ttk.Frame(zb)
         r.pack(fill="x")
-        for text, val in (("Mati", "off"), ("Persegi", "square"), ("Bulat", "circle")):
+        for text, val in (("Off", "off"), ("Square", "square"), ("Circle", "circle")):
             ttk.Radiobutton(r, text=text, variable=self.safe_zone, value=val, command=self._on_safe_zone).pack(
                 side="left", padx=(0, 10)
             )
-        Slider(zb, "Margin (% sisi)", self.safe_margin, 0, 20, 0.5, "{:.1f}").pack(fill="x", pady=(4, 0))
-        ttk.Checkbutton(zb, text="Garis panduan di preview", variable=self.guide).pack(anchor="w")
-        ttk.Label(
-            zb,
-            text="Biru = batas potong bulat, kuning = zona aman. Garis hanya di tampilan, tidak ikut tersimpan.",
-            foreground="gray",
-            wraplength=350,
-        ).pack(anchor="w")
-        Slider(f, "Karakter terkecil (px)", self.min_size, 0, 14).pack(fill="x", pady=(8, 0))
-        ttk.Label(f, text="0 = otomatis (mata 7, isi huruf 6)", foreground="gray").pack(anchor="w")
+        Slider(zb, "Margin (% of side)", self.safe_margin, 0, 20, 0.5, "{:.1f}").pack(fill="x", pady=(4, 0))
+        ttk.Checkbutton(zb, text="Guides (blue: crop, yellow: zone)", variable=self.guide).pack(anchor="w")
+        Slider(f, "Min size (0 = auto)", self.min_size, 0, 14).pack(fill="x", pady=(3, 0))
 
-        self.eye_box = ttk.LabelFrame(f, text="Opsi mata", padding=8)
+        self.eye_box = ttk.LabelFrame(f, text="Eye options", padding=8)
         r = ttk.Frame(self.eye_box)
         r.pack(fill="x")
-        ttk.Label(r, text="Ornamen luar:").pack(side="left")
+        ttk.Label(r, text="Outer ornaments:").pack(side="left")
         ttk.Combobox(r, textvariable=self.ornaments, values=["none", "rings", "full"], width=8, state="readonly").pack(
             side="left", padx=6
         )
-        Slider(self.eye_box, "Kepadatan", self.density, 100000, 800000, 50000, "{:,.0f}").pack(fill="x", pady=2)
-        Slider(self.eye_box, "Jumlah orb", self.orb_count, 0, 40).pack(fill="x", pady=2)
-        ttk.Checkbutton(self.eye_box, text="Isi latar dengan karakter redup", variable=self.bg_chars).pack(anchor="w")
-        ttk.Label(self.eye_box, text="none = polos, rings = cincin + orb, full = + sinar", foreground="gray").pack(
+        Slider(self.eye_box, "Density", self.density, 100000, 800000, 50000, "{:,.0f}").pack(fill="x", pady=2)
+        Slider(self.eye_box, "Orb count", self.orb_count, 0, 40).pack(fill="x", pady=2)
+        ttk.Checkbutton(self.eye_box, text="Fill background with faint characters", variable=self.bg_chars).pack(
+            anchor="w"
+        )
+        ttk.Label(self.eye_box, text="none = plain, rings = rings + orbs, full = + rays", foreground="gray").pack(
             anchor="w"
         )
 
-        self.glyph_box = ttk.LabelFrame(f, text="Opsi isi huruf", padding=8)
+        self.glyph_box = ttk.LabelFrame(f, text="Glyph fill options", padding=8)
         r = ttk.Frame(self.glyph_box)
         r.pack(fill="x")
-        ttk.Label(r, text="Huruf besar:").pack(side="left")
+        ttk.Label(r, text="Large character:").pack(side="left")
         ttk.Entry(r, textvariable=self.big_char, width=4).pack(side="left", padx=6)
-        ttk.Label(r, text="(kosong = acak)", foreground="gray").pack(side="left")
+        ttk.Label(r, text="(empty = random)", foreground="gray").pack(side="left")
         r = ttk.Frame(self.glyph_box)
         r.pack(fill="x", pady=(4, 0))
-        ttk.Label(r, text="Cetakan:").pack(side="left")
+        ttk.Label(r, text="Template:").pack(side="left")
         ttk.Combobox(r, textvariable=self.shape, values=list(SHAPE_LABELS.values()), width=16, state="readonly").pack(
             side="left", padx=6
         )
-        ttk.Button(r, text="Muat JSON...", command=self.load_shape_file).pack(side="left")
-        ttk.Label(self.glyph_box, text="Bentuk ikon menggantikan huruf besar", foreground="gray").pack(anchor="w")
+        ttk.Button(r, text="Load JSON", command=self.load_shape_file).pack(side="left")
         r = ttk.Frame(self.glyph_box)
         r.pack(fill="x", pady=(4, 0))
-        ttk.Label(r, text="Ukuran pengisi:").pack(side="left")
+        ttk.Label(r, text="Fill size:").pack(side="left")
         ttk.Combobox(
             r, textvariable=self.fill_size, values=list(FILL_SIZE_LABELS.values()), width=30, state="readonly"
         ).pack(side="left", padx=6)
-        Slider(self.glyph_box, "Pengisi terbesar (px)", self.fill_max, 12, 80).pack(fill="x", pady=2)
-        Slider(self.glyph_box, "Percobaan (kepadatan)", self.fill_attempts, 10000, 150000, 10000, "{:,.0f}").pack(
+        Slider(self.glyph_box, "Largest fill (px)", self.fill_max, 12, 80).pack(fill="x", pady=2)
+        Slider(self.glyph_box, "Attempts (density)", self.fill_attempts, 10000, 150000, 10000, "{:,.0f}").pack(
             fill="x", pady=2
         )
-        Slider(self.glyph_box, "Pengisi beraksen (%)", self.fill_accent, 0, 50, 1).pack(fill="x", pady=2)
-        ttk.Checkbutton(self.glyph_box, text="Garis tepi huruf besar beraksen", variable=self.outline_accent).pack(
+        Slider(self.glyph_box, "Accented fill (%)", self.fill_accent, 0, 50, 1).pack(fill="x", pady=2)
+        ttk.Checkbutton(self.glyph_box, text="Accented outline on large character", variable=self.outline_accent).pack(
             anchor="w"
         )
-        ttk.Label(self.glyph_box, text="Terkecil: slider 'Karakter terkecil' (0 = 6 px).", foreground="gray").pack(
+        ttk.Label(self.glyph_box, text="Smallest: the 'Min size' slider (0 = 6 px).", foreground="gray").pack(
             anchor="w"
         )
 
     def _build_font(self):
         f = self.tab_font
-        ttk.Label(f, text="Font Jepang di sistem", font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
+        ttk.Label(f, text="Japanese fonts on this system", font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
         r = ttk.Frame(f)
         r.pack(fill="x", pady=(4, 2))
-        ttk.Label(r, text="Cari:").pack(side="left")
+        ttk.Label(r, text="Search:").pack(side="left")
         e = ttk.Entry(r, textvariable=self.font_search)
         e.pack(side="left", fill="x", expand=True, padx=6)
         self.font_search.trace_add("write", lambda *_: self._filter_fonts())
@@ -348,33 +333,35 @@ class App(tk.Tk):
         sb.pack(side="right", fill="y")
         self.font_list.bind("<<ListboxSelect>>", self._on_font_select)
 
-        self.font_info = ttk.Label(f, text="Memindai font...", foreground="gray", wraplength=370)
+        self.font_info = ttk.Label(f, text="Scanning fonts...", foreground="gray", wraplength=370)
         self.font_info.pack(anchor="w", pady=(4, 2))
         self.font_sample = tk.Label(f, bg="#15151c", height=3)
         self.font_sample.pack(fill="x")
         r = ttk.Frame(f)
         r.pack(fill="x", pady=4)
-        ttk.Button(r, text="Pindai ulang", command=lambda: self._scan_fonts_async(False)).pack(side="left")
-        ttk.Button(r, text="Tambah folder font...", command=self._add_font_dir).pack(side="left", padx=6)
+        ttk.Button(r, text="Rescan", command=lambda: self._scan_fonts_async(False)).pack(side="left")
+        ttk.Button(r, text="Add font folder", command=self._add_font_dir).pack(side="left", padx=6)
 
         ttk.Separator(f).pack(fill="x", pady=6)
-        ttk.Label(f, text="Karakter", font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
-        ttk.Checkbutton(f, text="Hiragana (46 dasar)", variable=self.use_hira).pack(anchor="w")
-        ttk.Checkbutton(f, text="Katakana (46 dasar)", variable=self.use_kata).pack(anchor="w")
+        ttk.Label(f, text="Characters", font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
+        ttk.Checkbutton(f, text="Hiragana (46 basic)", variable=self.use_hira).pack(anchor="w")
+        ttk.Checkbutton(f, text="Katakana (46 basic)", variable=self.use_kata).pack(anchor="w")
         r = ttk.Frame(f)
         r.pack(fill="x")
         ttk.Checkbutton(r, text="Kanji:", variable=self.use_kanji).pack(side="left")
         ttk.Combobox(r, textvariable=self.kanji_set, values=list(KANJI_SETS), width=12, state="readonly").pack(
             side="left", padx=6
         )
-        Slider(f, "Proporsi hiragana", self.w_hira, 0, 5, 0.5, "{:.1f}").pack(fill="x")
-        Slider(f, "Proporsi katakana", self.w_kata, 0, 5, 0.5, "{:.1f}").pack(fill="x")
-        Slider(f, "Proporsi kanji", self.w_kanji, 0, 5, 0.5, "{:.1f}").pack(fill="x")
+        Slider(f, "Hiragana ratio", self.w_hira, 0, 5, 0.5, "{:.1f}").pack(fill="x")
+        Slider(f, "Katakana ratio", self.w_kata, 0, 5, 0.5, "{:.1f}").pack(fill="x")
+        Slider(f, "Kanji ratio", self.w_kanji, 0, 5, 0.5, "{:.1f}").pack(fill="x")
         r = ttk.Frame(f)
         r.pack(fill="x", pady=(4, 0))
-        ttk.Label(r, text="Karakter tambahan:").pack(side="left")
+        ttk.Label(r, text="Extra characters:").pack(side="left")
         ttk.Entry(r, textvariable=self.extra).pack(side="left", fill="x", expand=True, padx=6)
-        ttk.Label(f, text="Karakter yang tidak ada di font otomatis dilewati.", foreground="gray").pack(anchor="w")
+        ttk.Label(f, text="Characters missing from the font are skipped automatically.", foreground="gray").pack(
+            anchor="w"
+        )
 
     def _build_color(self):
         f = self.tab_color
@@ -384,9 +371,9 @@ class App(tk.Tk):
         cb = ttk.Combobox(r, textvariable=self.preset, values=list(PRESETS), width=16, state="readonly")
         cb.pack(side="left", padx=6)
         cb.bind("<<ComboboxSelected>>", lambda e: self._apply_preset())
-        ttk.Button(r, text="Tema acak", command=self._random_theme).pack(side="left")
+        ttk.Button(r, text="Random theme", command=self._random_theme).pack(side="left")
 
-        grid = ttk.LabelFrame(f, text="Warna (klik kotak untuk mengubah)", padding=6)
+        grid = ttk.LabelFrame(f, text="Color (click a box to change)", padding=6)
         grid.pack(fill="x", pady=8)
         self.swatches = {}
         for i, (key, label) in enumerate(COLOR_FIELDS):
@@ -398,12 +385,12 @@ class App(tk.Tk):
             hx.grid(row=i, column=2)
             self.swatches[key] = (sw, hx)
 
-        adj = ttk.LabelFrame(f, text="Penyesuaian semua warna", padding=6)
+        adj = ttk.LabelFrame(f, text="Adjust all colors", padding=6)
         adj.pack(fill="x", pady=8)
-        Slider(adj, "Geser hue (derajat)", self.hue, -180, 180, 5).pack(fill="x")
-        Slider(adj, "Saturasi", self.sat, 0, 2, 0.05, "{:.2f}").pack(fill="x")
-        Slider(adj, "Kecerahan", self.bright, 0.3, 1.6, 0.05, "{:.2f}").pack(fill="x")
-        ttk.Button(adj, text="Reset penyesuaian", command=self._reset_adjust).pack(anchor="e", pady=(4, 0))
+        Slider(adj, "Hue shift (degrees)", self.hue, -180, 180, 5).pack(fill="x")
+        Slider(adj, "Saturation", self.sat, 0, 2, 0.05, "{:.2f}").pack(fill="x")
+        Slider(adj, "Brightness", self.bright, 0.3, 1.6, 0.05, "{:.2f}").pack(fill="x")
+        ttk.Button(adj, text="Reset adjustments", command=self._reset_adjust).pack(anchor="e", pady=(4, 0))
         self._refresh_swatches()
 
     def _build_right(self, right):
@@ -414,7 +401,7 @@ class App(tk.Tk):
         holder.grid_propagate(False)
         holder.columnconfigure(0, weight=1)
         holder.rowconfigure(0, weight=1)
-        self.preview = tk.Label(holder, bg="#2b2b2b", text="Belum ada preview", fg="#aaaaaa")
+        self.preview = tk.Label(holder, bg="#2b2b2b", text="No preview yet", fg="#aaaaaa")
         self.preview.grid(row=0, column=0, sticky="nsew")
 
         self.pbar = ttk.Progressbar(right, maximum=1.0)
@@ -424,42 +411,18 @@ class App(tk.Tk):
 
         bar = ttk.Frame(right)
         bar.grid(row=3, column=0, sticky="ew", pady=6)
-        self.btn_gen = ttk.Button(bar, text="Buat preview", command=self.generate)
+        self.btn_gen = ttk.Button(bar, text="Create preview", command=self.generate)
         self.btn_gen.pack(side="left")
-        self.btn_cancel = ttk.Button(bar, text="Batalkan", command=self._cancel, state="disabled")
+        self.btn_cancel = ttk.Button(bar, text="Cancel", command=self._cancel, state="disabled")
         self.btn_cancel.pack(side="left", padx=4)
         ttk.Checkbutton(bar, text="Auto-preview", variable=self.auto).pack(side="left", padx=8)
-        ttk.Button(bar, text="Simpan PNG...", command=self.save_png).pack(side="right")
-        ttk.Button(bar, text="Semua ukuran...", command=self.save_all_sizes).pack(side="right", padx=4)
-        ttk.Button(bar, text="Salin CLI", command=self.copy_cli).pack(side="right")
-        gal = ttk.LabelFrame(right, text="Galeri variasi (klik untuk memakai)", padding=6)
-        gal.grid(row=4, column=0, sticky="ew", pady=(8, 0))
-        top = ttk.Frame(gal)
-        top.pack(fill="x")
-        ttk.Combobox(
-            top,
-            textvariable=self.variant_kind,
-            state="readonly",
-            width=22,
-            values=["Susunan (seed acak)", "Warna (tema acak)"],
-        ).pack(side="left")
-        self.btn_var = ttk.Button(top, text=f"Buat {N_VARIANTS} variasi", command=self.generate_variants)
-        self.btn_var.pack(side="left", padx=6)
-        strip = ttk.Frame(gal)
-        strip.pack(fill="x", pady=(6, 0))
-        self.thumb_labels = []
-        for i in range(N_VARIANTS):
-            lb = tk.Label(strip, bg="#2b2b2b", cursor="hand2", bd=0)
-            lb.grid(row=0, column=i, padx=2)
-            lb.bind("<Button-1>", lambda e, i=i: self._pick_variant(i))
-            self.thumb_labels.append(lb)
-        self._blank_thumbs()
-
-    def _blank_thumbs(self):
-        blank = ImageTk.PhotoImage(Image.new("RGB", (THUMB, THUMB), "#2b2b2b"))
-        self._blank = blank
-        for lb in self.thumb_labels:
-            lb.config(image=blank)
+        ttk.Button(bar, text="Save PNG", command=self.save_png).pack(side="right")
+        ttk.Button(bar, text="All sizes", command=self.save_all_sizes).pack(side="right", padx=4)
+        pr = ttk.Frame(right)
+        pr.grid(row=4, column=0, sticky="w", pady=(6, 0))
+        ttk.Button(pr, text="Load preset", command=self.load_preset).pack(side="left")
+        ttk.Button(pr, text="Save preset", command=self.save_preset).pack(side="left", padx=4)
+        ttk.Button(pr, text="Copy CLI", command=self.copy_cli).pack(side="left")
 
     # --------------------------------------------------------------- helpers
     def _set_status(self, msg):
@@ -472,7 +435,7 @@ class App(tk.Tk):
         boxes[self.mode.get()].pack(fill="x", pady=10)
 
     def _on_safe_zone(self):
-        """Ganti bentuk zona: margin kembali ke bawaan bentuk itu (8 persegi, 6 bulat)."""
+        """Change the zone shape: margin returns to that shape's default (8 square, 6 circle)."""
         shape = self.safe_zone.get()
         if shape in SAFE_DEFAULT_MARGIN:
             self.safe_margin.set(SAFE_DEFAULT_MARGIN[shape])
@@ -496,7 +459,7 @@ class App(tk.Tk):
 
     # ---------------------------------------------------------------- fonts
     def _scan_fonts_async(self, use_cache=True):
-        self.font_info.config(text="Memindai font...")
+        self.font_info.config(text="Scanning fonts...")
 
         def work():
             infos = fontlib.scan_fonts(use_cache=use_cache, progress=lambda f, n: self.q.put(("fontprog", f, n)))
@@ -508,7 +471,7 @@ class App(tk.Tk):
         q = self.font_search.get().lower().strip()
         self.font_view = [f for f in self.fonts if q in f"{f.family} {f.style}".lower()]
         self.font_list.delete(0, "end")
-        self.font_list.insert("end", "(Otomatis)")
+        self.font_list.insert("end", "(Automatic)")
         for f in self.font_view:
             self.font_list.insert("end", f.label)
         self._select_current_font()
@@ -543,22 +506,22 @@ class App(tk.Tk):
                 fi = next((f for f in self.fonts if f.path == path and f.index == idx), None)
                 info = os.path.basename(path)
                 if fi:
-                    info += f"  |  kanji {round(fi.kanji * 100)}%  |  kana {round(fi.kana * 100)}%"
+                    info += f" | kanji {round(fi.kanji * 100)}% | kana {round(fi.kana * 100)}%"
                 self.font_info.config(text=info)
             else:
                 path, idx = fontlib.default_font()
-                self.font_info.config(text="Otomatis: " + os.path.basename(path))
+                self.font_info.config(text="Automatic: " + os.path.basename(path))
             im = Image.new("RGB", (370, 56), "#15151c")
             ImageDraw.Draw(im).text(
                 (185, 28), SAMPLE_TEXT, font=fontlib.load_pil_font(path, idx, 30), fill="#f0f0f5", anchor="mm"
             )
             self._sample_photo = ImageTk.PhotoImage(im)
             self.font_sample.config(image=self._sample_photo, height=56)
-        except Exception as e:  # font rusak / tidak ada
-            self.font_info.config(text=f"Font tidak bisa dibuka: {e}")
+        except Exception as e:  # broken or missing font
+            self.font_info.config(text=f"Cannot open font: {e}")
 
     def _add_font_dir(self):
-        d = filedialog.askdirectory(title="Pilih folder berisi font (.ttf/.otf/.ttc)")
+        d = filedialog.askdirectory(title="Choose a folder with fonts (.ttf/.otf/.ttc)")
         if d:
             fontlib.add_font_dir(d)
             self._scan_fonts_async(use_cache=True)
@@ -572,7 +535,7 @@ class App(tk.Tk):
 
     def _pick_color(self, key):
         cur = rgb_to_hex(getattr(self.theme, key))
-        rgb, hx = colorchooser.askcolor(color=cur, title="Pilih warna", parent=self)
+        rgb, hx = colorchooser.askcolor(color=cur, title="Choose color", parent=self)
         if hx:
             setattr(self.theme, key, hex_to_rgb(hx))
             self._refresh_swatches()
@@ -671,7 +634,6 @@ class App(tk.Tk):
     def _set_busy(self, busy):
         self.busy = busy
         self.btn_gen.config(state="disabled" if busy else "normal")
-        self.btn_var.config(state="disabled" if busy else "normal")
         self.btn_cancel.config(state="normal" if busy else "disabled")
 
     def _progress_cb(self, frac, msg):
@@ -683,12 +645,12 @@ class App(tk.Tk):
         try:
             o = self.collect()
         except tk.TclError:
-            messagebox.showerror("Input tidak valid", "Ada kolom angka yang kosong atau salah.")
+            messagebox.showerror("Invalid input", "A number field is empty or wrong.")
             return
         self._render_opts = o
         self.cancel.clear()
         self._set_busy(True)
-        self._set_status("Memulai...")
+        self._set_status("Starting...")
 
         def work():
             try:
@@ -701,51 +663,12 @@ class App(tk.Tk):
 
         threading.Thread(target=work, daemon=True).start()
 
-    def generate_variants(self):
-        if self.busy:
-            return
-        try:
-            base = self.collect()
-        except tk.TclError:
-            messagebox.showerror("Input tidak valid", "Ada kolom angka yang kosong atau salah.")
-            return
-        by_color = self.variant_kind.get().startswith("Warna")
-        self.cancel.clear()
-        self._set_busy(True)
-        self.variants = [None] * N_VARIANTS
-        self._blank_thumbs()
-
-        def work():
-            try:
-                for i in range(N_VARIANTS):
-                    o = base.copy()
-                    if i > 0:
-                        if by_color:
-                            o.theme = random_theme(random.randint(1, 99999))
-                        else:
-                            o.seed = random.randint(1, 99999)
-                    img = render(
-                        o,
-                        progress=lambda f, m, i=i: self._progress_cb(
-                            (i + f) / N_VARIANTS, f"Variasi {i + 1}/{N_VARIANTS}: {m}"
-                        ),
-                        cancel=self.cancel,
-                    )
-                    self.q.put(("variant", i, img, o))
-                self.q.put(("variants_done",))
-            except Cancelled:
-                self.q.put(("cancelled",))
-            except Exception as e:
-                self.q.put(("error", str(e)))
-
-        threading.Thread(target=work, daemon=True).start()
-
     def _cancel(self):
         self.cancel.set()
-        self._set_status("Membatalkan...")
+        self._set_status("Cancelling...")
 
     def _flatten(self, img, size):
-        """Gambar untuk ditampilkan; RGBA ditempel di latar abu-abu."""
+        """Image for display; RGBA is pasted on a gray background."""
         im = img.resize((size, size), Image.LANCZOS)
         if im.mode == "RGBA":
             bg = Image.new("RGBA", im.size, "#2b2b2b")
@@ -767,23 +690,14 @@ class App(tk.Tk):
 
     @staticmethod
     def _draw_guides(im, o):
-        """Garis panduan hanya pada salinan tampilan; self.image dan berkas PNG tidak berubah."""
+        """Guide lines only on the display copy; self.image and PNG files are unchanged."""
         k, c = PREVIEW / S, PREVIEW / 2
         d = ImageDraw.Draw(im)
-        d.ellipse((0, 0, PREVIEW - 1, PREVIEW - 1), outline="#00d5ff")  # batas potong bulat platform
+        d.ellipse((0, 0, PREVIEW - 1, PREVIEW - 1), outline="#00d5ff")  # platform circle crop edge
         zone = safe_zone_px(o)
         if zone is not None:
             box = (c - zone * k, c - zone * k, c + zone * k, c + zone * k)
             (d.rectangle if o.safe_zone == "square" else d.ellipse)(box, outline="#ffd400")
-
-    def _pick_variant(self, i):
-        v = self.variants[i]
-        if not v:
-            return
-        img, o = v
-        self.apply_options(o)
-        self._show(img, o)
-        self._set_status(f"Variasi {i + 1} dipakai (seed {o.seed}).")
 
     def _poll(self):
         try:
@@ -795,29 +709,20 @@ class App(tk.Tk):
                     self._set_status(msg[2])
                 elif kind == "done":
                     self._show(msg[1], self._render_opts)
-                    self._finish("Selesai. Atur opsi lalu buat lagi, atau simpan PNG.")
-                elif kind == "variant":
-                    _, i, img, o = msg
-                    self.variants[i] = (img, o)
-                    self.thumbs[i] = ImageTk.PhotoImage(self._flatten(img, THUMB))
-                    self.thumb_labels[i].config(image=self.thumbs[i])
-                    if i == 0:
-                        self._show(img, o)
-                elif kind == "variants_done":
-                    self._finish("Variasi selesai. Klik salah satu untuk memakainya.")
+                    self._finish("Done. Adjust options and create again, or save the PNG.")
                 elif kind == "cancelled":
-                    self._finish("Dibatalkan.")
+                    self._finish("Cancelled.")
                 elif kind == "error":
-                    self._finish("Gagal.")
-                    messagebox.showerror("Gagal membuat gambar", msg[1])
+                    self._finish("Failed.")
+                    messagebox.showerror("Could not create image", msg[1])
                 elif kind == "fontprog":
-                    self.font_info.config(text=f"Memindai font... {round(msg[1] * 100)}%")
+                    self.font_info.config(text=f"Scanning fonts... {round(msg[1] * 100)}%")
                 elif kind == "fonts":
                     self.fonts = msg[1]
                     self._filter_fonts()
                     self._update_font_sample()
                     self.font_info.config(
-                        text=self.font_info.cget("text") + f"  |  {len(self.fonts)} font Jepang ditemukan"
+                        text=self.font_info.cget("text") + f"  |  {len(self.fonts)} Japanese fonts found"
                     )
         except queue.Empty:
             pass
@@ -834,7 +739,7 @@ class App(tk.Tk):
     # ------------------------------------------------------------------ I/O
     def save_png(self):
         if self.image is None:
-            messagebox.showinfo("Belum ada gambar", "Buat preview dulu.")
+            messagebox.showinfo("No image yet", "Create a preview first.")
             return
         size = int(self.export_size.get())
         p = filedialog.asksaveasfilename(
@@ -844,15 +749,15 @@ class App(tk.Tk):
         )
         if p:
             save_png(self.image, p, size)
-            self._set_status(f"Tersimpan ({size} px): {p}")
+            self._set_status(f"Saved ({size} px): {p}")
 
     def save_all_sizes(self):
-        """Simpan ketiga ukuran dari gambar yang tampil: NAMA_1024.png, NAMA_512.png, NAMA_400.png."""
+        """Save all three sizes of the shown image: NAME_1024.png, NAME_512.png, NAME_400.png."""
         if self.image is None:
-            messagebox.showinfo("Belum ada gambar", "Buat preview dulu.")
+            messagebox.showinfo("No image yet", "Create a preview first.")
             return
         p = filedialog.asksaveasfilename(
-            title="Nama dasar berkas (ukuran ditambahkan di belakangnya)",
+            title="Base file name (size is appended)",
             defaultextension=".png",
             filetypes=[("PNG", "*.png")],
             initialfile=f"{self.mode.get()}_{self.seed.get()}.png",
@@ -861,19 +766,20 @@ class App(tk.Tk):
             return
         existing = [q for q in sized_paths(p).values() if os.path.exists(q)]
         if existing and not messagebox.askyesno(
-            "Timpa berkas?", "Berkas ini sudah ada dan akan ditimpa:\n" + "\n".join(map(os.path.basename, existing))
+            "Overwrite file?",
+            "These files exist and will be overwritten:\n" + "\n".join(map(os.path.basename, existing)),
         ):
             return
         done = save_all(self.image, p)
-        self._set_status("Tersimpan: " + ", ".join(os.path.basename(q) for q in done))
+        self._set_status("Saved: " + ", ".join(os.path.basename(q) for q in done))
 
     def save_logo(self):
-        """Simpan set logo aplikasi: NAMA_16.png sampai NAMA_1024.png dan NAMA.ico."""
+        """Save an app logo set: NAME_16.png to NAME_1024.png and NAME.ico."""
         if self.image is None:
-            messagebox.showinfo("Belum ada gambar", "Buat preview dulu.")
+            messagebox.showinfo("No image yet", "Create a preview first.")
             return
         p = filedialog.asksaveasfilename(
-            title="Nama dasar set logo (ukuran ditambahkan di belakangnya)",
+            title="Base name of the logo set (size is appended)",
             defaultextension=".png",
             filetypes=[("PNG", "*.png")],
             initialfile=f"logo_{self.mode.get()}_{self.seed.get()}.png",
@@ -883,21 +789,22 @@ class App(tk.Tk):
         pngs, ico = logo_paths(p)
         existing = [q for q in (*pngs.values(), ico) if os.path.exists(q)]
         if existing and not messagebox.askyesno(
-            "Timpa berkas?", "Berkas ini sudah ada dan akan ditimpa:\n" + "\n".join(map(os.path.basename, existing))
+            "Overwrite file?",
+            "These files exist and will be overwritten:\n" + "\n".join(map(os.path.basename, existing)),
         ):
             return
         done = save_logo_set(self.image, p)
-        self._set_status(f"Set logo tersimpan ({len(done)} berkas): {os.path.basename(ico)} dan PNG per ukuran")
+        self._set_status(f"Logo set saved ({len(done)} files): {os.path.basename(ico)} and a PNG per size")
 
     def load_shape_file(self):
-        """Pilih berkas JSON bentuk kustom; bentuknya diperiksa dulu agar salah format langsung ketahuan."""
-        p = filedialog.askopenfilename(filetypes=[("Bentuk JSON", "*.json"), ("Semua berkas", "*.*")])
+        """Choose a custom shape JSON file; it is checked first so format errors show at once."""
+        p = filedialog.askopenfilename(filetypes=[("JSON shape", "*.json"), ("All files", "*.*")])
         if not p:
             return
         try:
             load_shape_file(p)
         except ValueError as e:
-            messagebox.showerror("Bentuk tidak valid", str(e))
+            messagebox.showerror("Invalid shape", str(e))
             return
         self.shape_file.set(p)
         self.shape.set(SHAPE_LABELS[CUSTOM])
@@ -906,7 +813,7 @@ class App(tk.Tk):
         cmd = to_cli(self.collect())
         self.clipboard_clear()
         self.clipboard_append(cmd)
-        self._set_status("Perintah CLI disalin ke clipboard.")
+        self._set_status("CLI command copied to clipboard.")
 
     def save_preset(self):
         p = filedialog.asksaveasfilename(
@@ -914,7 +821,7 @@ class App(tk.Tk):
         )
         if p:
             save_preset(p, self.collect())
-            self._set_status(f"Preset tersimpan: {p}")
+            self._set_status(f"Preset saved: {p}")
 
     def load_preset(self):
         p = filedialog.askopenfilename(filetypes=[("Preset JSON", "*.json")])
@@ -922,11 +829,11 @@ class App(tk.Tk):
             try:
                 notes = []
                 self.apply_options(load_preset(p, warn=notes.append))
-                self._set_status(f"Preset dimuat: {os.path.basename(p)}")
+                self._set_status(f"Preset loaded: {os.path.basename(p)}")
                 if notes:
-                    messagebox.showwarning("Preset lama", "\n".join(notes))
+                    messagebox.showwarning("Old preset", "\n".join(notes))
             except Exception as e:
-                messagebox.showerror("Preset tidak valid", str(e))
+                messagebox.showerror("Invalid preset", str(e))
 
     def _quit(self):
         self.cancel.set()

@@ -1,4 +1,4 @@
-"""Tes glyphfill (CP5): python -m unittest discover -s tests -v"""
+"""Glyphfill tests (CP5): python -m unittest discover -s tests -v"""
 
 import os
 import shlex
@@ -26,7 +26,7 @@ def _have_font():
 
 
 def quick(**kw):
-    """Opsi glyphfill yang cepat dirender (percobaan sedikit)."""
+    """Glyphfill options that render fast (few attempts)."""
     o = core.Options()
     o.mode = "glyphfill"
     o.fill_attempts = 12000
@@ -43,21 +43,21 @@ def big_mask(ch):
 class ShapeOpsTests(unittest.TestCase):
     def test_erode_dilate_depth(self):
         b = np.zeros((20, 20), bool)
-        b[5:15, 5:15] = True  # persegi 10 x 10
+        b[5:15, 5:15] = True  # 10 x 10 square
         self.assertEqual(glyphfill._erode(b).sum(), 64)  # 8 x 8
         self.assertEqual(glyphfill._dilate(b).sum(), 144)  # 12 x 12
         d = glyphfill.depth_map(b, 10)
         self.assertEqual(d.max(), 5)
-        self.assertEqual(d[5, 5], 1)  # piksel di tepi
-        self.assertEqual(d[0, 0], 0)  # di luar bentuk
-        self.assertEqual(glyphfill.depth_map(b, 2).max(), 3)  # dipotong pada limit
+        self.assertEqual(d[5, 5], 1)  # edge pixel
+        self.assertEqual(d[0, 0], 0)  # outside the shape
+        self.assertEqual(glyphfill.depth_map(b, 2).max(), 3)  # capped at limit
 
     def test_erode_at_canvas_edge(self):
-        b = np.ones((6, 6), bool)  # menyentuh tepi kanvas: tepi dianggap kosong
+        b = np.ones((6, 6), bool)  # touches the canvas edge: the edge counts as empty
         self.assertEqual(glyphfill._erode(b).sum(), 16)
 
 
-@unittest.skipUnless(_have_font(), "tidak ada font Jepang")
+@unittest.skipUnless(_have_font(), "no Japanese font")
 class BigGlyphTests(unittest.TestCase):
     def test_centered_and_sized(self):
         for ch in "愛あア":
@@ -73,10 +73,10 @@ class BigGlyphTests(unittest.TestCase):
             core.render(quick(big_char="\ue000"))
 
 
-@unittest.skipUnless(_have_font(), "tidak ada font Jepang")
+@unittest.skipUnless(_have_font(), "no Japanese font")
 class RenderTests(unittest.TestCase):
     def test_fill_stays_inside_big_glyph(self):
-        # Tiap piksel yang berbeda dari latar harus berada di dalam huruf besar (dilebihkan 1 px untuk tepi antialias).
+        # Every pixel differing from the background must be inside the large character (+1 px for antialiasing).
         for fs in glyphfill.FILL_SIZES:
             for ch in ("愛", "ほ"):
                 o = quick(big_char=ch, fill_size=fs, seed=4)
@@ -87,7 +87,7 @@ class RenderTests(unittest.TestCase):
                 self.assertTrue(differs.sum() > 5000, (fs, ch))
 
     def test_fillers_do_not_overlap(self):
-        # Direkam lewat paste: tinta (alfa > 100) tiap pengisi tidak boleh menimpa tinta pengisi lain.
+        # Recorded through paste: ink (alpha > 100) of one fill must not cover another's.
         seen = np.zeros((S, S), int)
         orig = Image.Image.paste
 
@@ -105,7 +105,7 @@ class RenderTests(unittest.TestCase):
             self.assertEqual(seen.max(), 1, fs)
 
     def test_big_glyph_is_readable(self):
-        # Sebagian besar bentuk huruf harus terisi (jauh lebih terang daripada bayangan redupnya).
+        # Most of the character shape must be filled (far brighter than its faint shadow).
         o = quick(big_char="愛", seed=2)
         img = np.asarray(core.render(o).convert("L")).astype(int)
         m = big_mask("愛")
@@ -137,11 +137,11 @@ class RenderTests(unittest.TestCase):
             arr = np.asarray(core.render(o).convert("RGB")).astype(int)
             return int((np.abs(arr - np.array(acc)).sum(axis=2) < 6).sum())
 
-        self.assertEqual(count(base), 0)  # aksen mati: tidak ada piksel berwarna aksen penuh
+        self.assertEqual(count(base), 0)  # accents off: no pixel in the full accent color
         outline = quick(big_char="愛", seed=5, outline_accent=True)
-        self.assertGreater(count(outline), 2000)  # garis tepi
+        self.assertGreater(count(outline), 2000)  # outline
         fills = quick(big_char="愛", seed=5, fill_accent=0.4)
-        self.assertGreater(count(fills), 300)  # sebagian pengisi
+        self.assertGreater(count(fills), 300)  # part of the fill
 
     def test_safe_zone_respected(self):
         o = quick(big_char="和", seed=1, safe_zone="circle")
@@ -162,7 +162,7 @@ class RenderTests(unittest.TestCase):
 
 class OptionsAndCliTests(unittest.TestCase):
     def test_old_preset_gets_defaults(self):
-        o = core.Options.from_dict({"mode": "eye", "seed": 3})  # preset sebelum CP5
+        o = core.Options.from_dict({"mode": "eye", "seed": 3})  # preset from before CP5
         d = core.Options()
         self.assertEqual(
             (o.big_char, o.fill_size, o.fill_max, o.fill_accent), (d.big_char, d.fill_size, d.fill_max, d.fill_accent)
@@ -184,7 +184,7 @@ class OptionsAndCliTests(unittest.TestCase):
             build_parser().parse_args(["glyphfill", "--fill-size", "x"])
 
     def test_other_modes_unchanged_by_new_options(self):
-        # opsi glyphfill tidak boleh memengaruhi perintah CLI mode lain
+        # glyphfill options must not affect CLI commands of other modes
         self.assertNotIn("--fill", to_cli(core.Options()))
 
 

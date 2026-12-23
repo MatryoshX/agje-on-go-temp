@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Pemeriksaan lapis 1 (otomatis, tanpa mengetik).
+"""Layer 1 check (automatic, no typing).
 
-Menjalankan: format, lint, kompilasi, tes, konsistensi versi, kebersihan git, dan satu uji render.
-Lapis 2 (GUI di komputer sendiri) tetap dikerjakan manual, lihat docs/ROADMAP.md.
+Runs: format, lint, compile, tests, version consistency, git hygiene and a render test.
+Layer 2 (the GUI on your own computer) stays manual, see docs/ROADMAP.md.
 
-Pemakaian (dari folder mana pun):
-    python scripts/check.py           # semua pemeriksaan
-    python scripts/check.py --fast    # tanpa uji render (lebih cepat)
+Usage (from any folder):
+    python scripts/check.py           # all checks
+    python scripts/check.py --fast    # without the render test (faster)
 
-Kode keluar 0 bila tidak ada [GAGAL]. Pemeriksaan yang tidak bisa dijalankan (mis. tidak ada font
-Jepang) ditandai [LEWAT] dan tidak dihitung gagal.
+Exit code 0 when there is no [GAGAL]. Checks that cannot run (e.g. no Japanese font)
+are marked [LEWAT] and do not count as failures.
+
 """
 
 import argparse
@@ -26,14 +27,14 @@ results = []
 
 
 def report(status, message):
-    """status: OK, GAGAL, atau LEWAT. Keluaran ASCII saja agar aman di konsol Windows."""
+    """status: OK, GAGAL or LEWAT. ASCII-only output so it is safe on the Windows console."""
     line = f"[{status}]".ljust(8) + message
     print(line, flush=True)
     results.append((status, message))
 
 
 def run(cmd, message, hint=""):
-    """Jalankan perintah di folder proyek; tampilkan ekor keluarannya bila gagal."""
+    """Run a command in the project folder; show the tail of its output on failure."""
     try:
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     except FileNotFoundError:
@@ -49,7 +50,7 @@ def run(cmd, message, hint=""):
 
 
 def check_version():
-    """Versi di agje/__init__.py harus sama dengan entri teratas CHANGELOG.md."""
+    """The version in agje/__init__.py must match the top CHANGELOG.md entry."""
     from agje import __version__
 
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
@@ -59,7 +60,7 @@ def check_version():
 
 
 def check_git_hygiene():
-    """Berkas hasil, font pribadi, dan rahasia tidak boleh ter-track git."""
+    """Output files, private fonts and secrets must not be tracked by git."""
     try:
         proc = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
     except FileNotFoundError:
@@ -82,7 +83,7 @@ def check_git_hygiene():
 
 
 def check_render():
-    """Render eye dan glyphfill ke folder sementara dan pastikan PNG 1024x1024 terbentuk."""
+    """Render eye and glyphfill to a temp folder and make sure a 1024x1024 PNG appears."""
     from agje import core, fonts
 
     try:
@@ -114,7 +115,7 @@ def check_render():
 
 
 def check_export():
-    """Render glyphfill bulat dengan ukuran 512 lewat CLI: PNG RGBA 512x512 yang sudutnya tembus penuh."""
+    """Render a circle-cropped glyphfill at 512 via the CLI: RGBA 512x512 with fully transparent corners."""
     from agje import fonts
 
     try:
@@ -152,7 +153,7 @@ def check_export():
 
 
 def check_shapes():
-    """Render glyphfill berbentuk ikon (hati) lewat CLI dengan set logo: PNG 16 sampai 1024 dan .ico sampai 256."""
+    """Render an icon-shaped glyphfill (heart) via the CLI as a logo set: PNG 16 to 1024 and .ico up to 256."""
     from agje import fonts
     from agje.export import ICO_MAX, LOGO_SIZES
 

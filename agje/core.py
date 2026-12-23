@@ -1,4 +1,4 @@
-"""Mesin render nirmana: mode eye dan glyphfill. Dipakai oleh CLI dan GUI."""
+"""Nirmana render engine: eye and glyphfill modes. Used by the CLI and GUI."""
 
 import math
 import random
@@ -16,15 +16,15 @@ from .themes import DEFAULT_THEME, Theme, get_theme
 S = 1024
 CX = CY = S / 2
 
-# Zona aman (CP4). Margin dalam persen dari sisi kanvas, dihitung dari tiap tepi.
+# Safe zone (CP4). Margin is a percent of the canvas side, measured from each edge.
 SAFE_ZONES = ("off", "square", "circle")
-SAFE_DEFAULT_MARGIN = {"square": 8.0, "circle": 6.0}  # bawaan tiap bentuk (persen)
+SAFE_DEFAULT_MARGIN = {"square": 8.0, "circle": 6.0}  # default per shape (percent)
 SAFE_MAX_MARGIN = 30.0
-FIT_PAD = 3.0  # px cadangan: jangkauan kernel LANCZOS saat memperkecil
-BG_FIELD_RADIUS = 500  # batas karakter latar mata saat zona aman aktif (= tepi luar cincin)
+FIT_PAD = 3.0  # spare px: reach of the LANCZOS kernel when shrinking
+BG_FIELD_RADIUS = 500  # limit for eye background characters when the safe zone is on (= outer ring edge)
 
 
-# Bidang preset yang dihapus di 0.7.0 beserta nilai bawaan lamanya (untuk peringatan saat dimuat)
+# Preset fields removed in 0.7.0 with their old defaults (for the load warning)
 REMOVED_FIELDS = {
     "transparent": False,
     "fill_mode": "area",
@@ -35,13 +35,14 @@ REMOVED_FIELDS = {
 
 
 def dropped_fields(d):
-    """Nama bidang dalam dict preset yang sudah dihapus dan bernilai bukan bawaan lamanya (jadi hilangnya
-    berarti hasil bisa berbeda). Bidang bernilai bawaan tidak dilaporkan: preset lama selalu memuatnya."""
+    """Names of removed preset fields whose value differs from the old default (so losing them may change
+    the result). Default values are not reported: old presets always contain them.
+    """
     return [k for k, default in REMOVED_FIELDS.items() if k in d and d[k] != default]
 
 
 class Cancelled(Exception):
-    """Dilempar bila render dibatalkan lewat objek cancel."""
+    """Raised when rendering is cancelled through the cancel object."""
 
 
 @dataclass
@@ -49,39 +50,39 @@ class Options:
     mode: str = "eye"  # "eye" | "glyphfill"
     seed: int = 1
     # font
-    font_path: str = ""  # kosong = otomatis
+    font_path: str = ""  # empty = automatic
     font_index: int = 0
-    # karakter
+    # characters
     kanji_set: str = "joyo+jinmei"
     use_hiragana: bool = True
     use_katakana: bool = True
     use_kanji: bool = True
-    weights: tuple = (1.0, 1.0, 1.0)  # peluang relatif hiragana, katakana, kanji
+    weights: tuple = (1.0, 1.0, 1.0)  # relative odds of hiragana, katakana, kanji
     extra_chars: str = ""
-    # warna
+    # color
     theme: Theme = field(default_factory=lambda: get_theme(DEFAULT_THEME))
-    # umum
+    # general
     circle: bool = False
-    export_size: int = 1024  # sisi PNG saat disimpan; render() selalu 1024, ukuran diterapkan oleh export.save_png
-    min_size: int = 0  # 0 = bawaan mode (eye 7, isi huruf 6)
-    # zona aman: isi gambar diperkecil bila perlu agar tidak keluar dari zona
+    export_size: int = 1024  # PNG side when saved; render() is always 1024, size is applied by export.save_png
+    min_size: int = 0  # 0 = mode default (eye 7, glyph fill 6)
+    # safe zone: content is shrunk if needed to stay inside
     safe_zone: str = "off"  # "off" | "square" | "circle"
-    safe_margin: float | None = None  # persen sisi; None = bawaan bentuknya (8 persegi, 6 bulat)
+    safe_margin: float | None = None  # percent of side; None = shape default (8 square, 6 circle)
     # eye
     ornaments: str = "full"  # none | rings | full
     density: int = 400000
     orb_count: int = 22
     bg_chars: bool = False
-    # glyphfill (CP5): huruf besar sebagai cetakan, goresannya diisi huruf kecil
-    big_char: str = ""  # kosong = acak dari ketiga jenis huruf
+    # glyphfill (CP5): a large character as template, strokes filled with small ones
+    big_char: str = ""  # empty = random from all three scripts
     fill_size: str = "random"  # "random" | "depth"
-    fill_max: int = 34  # ukuran pengisi terbesar (px); yang terkecil memakai min_size
-    fill_attempts: int = 40000  # jumlah percobaan penempatan; makin besar makin padat dan lambat
-    fill_accent: float = 0.0  # porsi pengisi berwarna aksen (0 sampai 0,5)
-    outline_accent: bool = False  # garis tepi huruf besar berwarna aksen
-    # bentuk ikon (CP10): bila diisi, menggantikan huruf besar sebagai cetakan
-    shape: str = ""  # kosong = huruf besar; nama bentuk bawaan (agje/shapes.py); "custom" = berkas JSON
-    shape_file: str = ""  # jalur berkas JSON untuk shape == "custom"
+    fill_max: int = 34  # largest fill size (px); the smallest uses min_size
+    fill_attempts: int = 40000  # number of placement attempts; more is denser and slower
+    fill_accent: float = 0.0  # share of accent-colored fill (0 to 0.5)
+    outline_accent: bool = False  # accent-colored outline on the large character
+    # icon shape (CP10): when set, replaces the large character as template
+    shape: str = ""  # empty = large character; built-in shape name (agje/shapes.py); "custom" = JSON file
+    shape_file: str = ""  # JSON file path for shape == "custom"
 
     def copy(self):
         return Options.from_dict(self.to_dict())
@@ -99,18 +100,19 @@ class Options:
 
     @classmethod
     def from_dict(cls, d):
-        """Bangun Options dari dict preset. Bidang yang tidak dikenal diabaikan; preset yang tidak bisa
-        dirender lagi (mode glyphfill ikuti goresan, dihapus di 0.7.0; desain vortex, dihapus di 0.8.0) ditolak
-        dengan pesan jelas."""
+        """Build Options from a preset dict. Unknown fields are ignored; presets that can no longer be rendered
+        (glyphfill follow-strokes mode, removed in 0.7.0; vortex design, removed in 0.8.0) are rejected
+        with a clear message.
+        """
         if d.get("fill_mode") == "stroke":
             raise ValueError(
-                "Preset ini memakai mode glyphfill 'ikuti goresan' yang sudah dihapus di versi 0.7.0. "
-                "Buat preset baru dengan mode isi area."
+                "This preset uses the glyphfill 'follow strokes' mode, removed in version 0.7.0. "
+                "Create a new preset with area fill."
             )
         if d.get("mode") == "vortex":
             raise ValueError(
-                "Preset ini memakai desain vortex yang sudah dihapus di versi 0.8.0. "
-                "Buat preset baru dengan desain mata atau glyphfill."
+                "This preset uses the vortex design, removed in version 0.8.0. "
+                "Create a new preset with the eye or glyphfill design."
             )
         o = cls()
         names = {f.name for f in fields(cls)}
@@ -126,10 +128,10 @@ class Options:
 
 
 # --------------------------------------------------------------------------
-# Zona aman
+# Safe zone
 # --------------------------------------------------------------------------
 def safe_margin_percent(opts):
-    """Margin zona aman dalam persen; None pada opsi berarti bawaan bentuknya."""
+    """Safe zone margin in percent; None in the options means the shape default."""
     if opts.safe_margin is not None:
         return float(opts.safe_margin)
     return SAFE_DEFAULT_MARGIN.get(opts.safe_zone, SAFE_DEFAULT_MARGIN["square"])
@@ -137,15 +139,15 @@ def safe_margin_percent(opts):
 
 def validate_safe_zone(opts):
     if opts.safe_zone not in SAFE_ZONES:
-        raise ValueError(f"Zona aman tidak dikenal: {opts.safe_zone!r}. Pilihan: {', '.join(SAFE_ZONES)}")
+        raise ValueError(f"Unknown safe zone: {opts.safe_zone!r}. Pilihan: {', '.join(SAFE_ZONES)}")
     if opts.safe_zone != "off" and not 0 <= safe_margin_percent(opts) <= SAFE_MAX_MARGIN:
-        raise ValueError(f"Margin zona aman harus 0 sampai {SAFE_MAX_MARGIN:g} persen.")
+        raise ValueError(f"Safe zone margin must be 0 to {SAFE_MAX_MARGIN:g} percent.")
 
 
 def safe_zone_px(opts):
-    """Jarak (px) dari pusat kanvas sampai batas zona aman, atau None bila zona aman mati.
+    """Distance (px) from the canvas center to the safe zone edge, or None when the zone is off.
 
-    Persegi: setengah sisi persegi zona. Bulat: jari-jari lingkaran zona. Keduanya S * (0,5 - margin).
+    Square: half the zone side. Circle: zone radius. Both are S * (0.5 - margin).
     """
     if opts.safe_zone == "off":
         return None
@@ -153,27 +155,27 @@ def safe_zone_px(opts):
 
 
 class Extent:
-    """Mencatat sejauh mana karakter terletak dari pusat kanvas (untuk menghitung skala zona aman)."""
+    """Records how far characters reach from the canvas center (to compute the safe zone scale)."""
 
     def __init__(self):
-        self.half = 0.0  # jarak terjauh pada sumbu x atau y (dipakai zona persegi)
-        self.radius = 0.0  # jarak terjauh dari pusat (dipakai zona bulat)
+        self.half = 0.0  # farthest distance on the x or y axis (square zone)
+        self.radius = 0.0  # farthest distance from the center (circle zone)
 
     def add_box(self, x, y, half):
-        """Kotak sejajar sumbu berpusat di (x, y) dengan setengah sisi `half`."""
+        """Axis-aligned box centered at (x, y) with half side `half`."""
         dx, dy = abs(x - CX) + half, abs(y - CY) + half
         self.half = max(self.half, dx, dy)
         self.radius = max(self.radius, math.hypot(dx, dy))
 
     def add_disc(self, x, y, rad):
-        """Lingkaran berpusat di (x, y) dengan jari-jari `rad` (huruf yang boleh berputar)."""
+        """Circle centered at (x, y) with radius `rad` (characters that may rotate)."""
         d = math.hypot(x - CX, y - CY) + rad
         self.radius = max(self.radius, d)
         self.half = max(self.half, abs(x - CX) + rad, abs(y - CY) + rad)
 
 
 def fit_to_zone(img, opts, ext):
-    """Perkecil gambar sekitar pusat kanvas bila isinya melewati zona aman. Tidak pernah memperbesar."""
+    """Shrink the image around the canvas center if content passes the safe zone. Never enlarges."""
     zone = safe_zone_px(opts)
     reach = ext.half if opts.safe_zone == "square" else ext.radius
     if zone is None or reach <= 0:
@@ -183,7 +185,7 @@ def fit_to_zone(img, opts, ext):
     if scale >= 1.0 or n < 1:
         return img
     off = (S - n) // 2
-    # RGBA: kanvas transparan (Pillow memperkecil RGBA secara alfa-terkali, jadi tepi tidak berpinggiran)
+    # RGBA: transparent canvas (Pillow resizes RGBA premultiplied, so edges get no fringe)
     out = (
         Image.new("RGBA", (S, S), (0, 0, 0, 0))
         if img.mode == "RGBA"
@@ -194,7 +196,7 @@ def fit_to_zone(img, opts, ext):
 
 
 # --------------------------------------------------------------------------
-# Pemilihan karakter
+# Character selection
 # --------------------------------------------------------------------------
 class GlyphPicker:
     def __init__(self, rng, groups, weights):
@@ -206,7 +208,7 @@ class GlyphPicker:
 
 
 def build_picker(opts, rng, allowed):
-    """allowed: himpunan code point yang ada di font (None = tanpa filter)."""
+    """allowed: set of code points in the font (None = no filter)."""
 
     def filt(chars):
         chars = list(dict.fromkeys(c for c in chars if not c.isspace()))
@@ -230,7 +232,7 @@ def build_picker(opts, rng, allowed):
         groups.append(extra)
         weights.append(sum(weights) / len(weights) if weights else 1.0)
     if not groups:
-        raise ValueError("Tidak ada karakter yang bisa dipakai. Cek pilihan karakter dan cakupan font.")
+        raise ValueError("No usable characters. Check the character options and font coverage.")
     return GlyphPicker(rng, groups, weights)
 
 
@@ -265,7 +267,7 @@ class _Progress:
 
 
 def place_orbs(rng, eye_f, n, ring_r_in):
-    """Lingkaran kecil di luar mata, tidak saling tumpang tindih."""
+    """Small circles outside the eye that do not overlap."""
     orbs, tries = [], 0
     while len(orbs) < n and tries < 8000:
         tries += 1
@@ -376,7 +378,7 @@ def build_eye_maps(opts, theme, rng):
 
 
 def render_eye(opts, theme, picker, get_font, rng, prog, ext):
-    prog(0.0, "Menyusun peta mata")
+    prog(0.0, "Building eye maps")
     label, size_map, col_map = build_eye_maps(opts, theme, rng)
     img = Image.new("RGB", (S, S), tuple(theme.bg))
     draw = ImageDraw.Draw(img)
@@ -390,7 +392,7 @@ def render_eye(opts, theme, picker, get_font, rng, prog, ext):
     for fac in passes:
         for n in range(opts.density):
             if n % 8000 == 0:
-                prog((done + n) / total, f"Menempatkan karakter ({placed})")
+                prog((done + n) / total, f"Placing characters ({placed})")
             x, y = rng.randrange(4, S - 4), rng.randrange(4, S - 4)
             lab = label[y, x]
             if lab == BG and (not opts.bg_chars or (safe and math.hypot(x - CX, y - CY) > BG_FIELD_RADIUS)):
@@ -416,15 +418,15 @@ def render_eye(opts, theme, picker, get_font, rng, prog, ext):
             draw.text((x, y), picker(), font=get_font(sz), fill=c, anchor="mm")
             placed += 1
         done += opts.density
-    prog(1.0, f"Selesai: {placed} karakter")
+    prog(1.0, f"Done: {placed} characters")
     return img
 
 
 # --------------------------------------------------------------------------
 def render(opts, progress=None, cancel=None):
-    """Render satu gambar 1024x1024. progress(frac, pesan); cancel: threading.Event.
+    """Render one 1024x1024 image. progress(fraction, message); cancel: threading.Event.
 
-    Hasil RGB berlatar warna tema; dengan `circle` hasilnya RGBA (sudut di luar lingkaran tembus).
+    Returns RGB on the theme background; with `circle` it is RGBA (corners outside are transparent).
     """
     validate_export(opts)
     validate_safe_zone(opts)
@@ -437,7 +439,7 @@ def render(opts, progress=None, cancel=None):
 
 
 def validate_export(opts):
-    """Periksa opsi ekspor."""
+    """Check export options."""
     validate_size(opts.export_size)
 
 
@@ -448,7 +450,7 @@ def _circle_mask():
 
 
 def _draw(opts, progress, cancel):
-    """Gambar isi pada latar `opts.theme.bg`, tanpa zona aman dan bulatan. Kembalikan (gambar, Extent)."""
+    """Draw the content on `opts.theme.bg`, without safe zone or circle crop. Returns (image, Extent)."""
     prog = _Progress(progress, cancel)
     rng = random.Random(opts.seed)
     path, index = (opts.font_path, opts.font_index) if opts.font_path else fontlib.default_font()
@@ -464,6 +466,6 @@ def _draw(opts, progress, cancel):
         validate_glyphfill(opts)
         img = render_glyphfill(opts, theme, picker, get_font, rng, prog, ext, allowed, S)
     else:
-        raise ValueError(f"Mode tidak dikenal: {opts.mode}")
+        raise ValueError(f"Unknown mode: {opts.mode}")
 
     return img, ext

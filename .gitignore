@@ -5,10 +5,10 @@ __pycache__/
 venv/
 .env
 
-# Hasil generate (contoh yang dipamerkan ada di examples/)
+# Generated output (showcase examples are in examples/)
 output/
 
-# Font pribadi: taruh di fonts/ tapi jangan di-commit (cek lisensi font)
+# Private fonts: put them in fonts/ but do not commit them (check the font license)
 fonts/*
 !fonts/README.md
 

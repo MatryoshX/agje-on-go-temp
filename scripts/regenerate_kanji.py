@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Membuat ulang daftar kanji joyo dan jinmeiyo di agje/charsets.py dari KANJIDIC2.
+"""Regenerate the joyo and jinmeiyo kanji lists in agje/charsets.py from KANJIDIC2.
 
-Sumber data: paket PyPI `jamdict-data` (berkas jamdict.db.xz, berisi KANJIDIC2). Kolom `grade`:
-1-6 dan 8 = joyo (2136), 9 dan 10 = jinmeiyo (862). Lihat docs/DATA.md.
+Data source: the PyPI package `jamdict-data` (file jamdict.db.xz, containing KANJIDIC2). Column `grade`:
+1-6 and 8 = joyo (2136), 9 and 10 = jinmeiyo (862). See docs/DATA.md.
 
-Pemakaian:
-    python scripts/regenerate_kanji.py                  # unduh data, bandingkan dengan charsets.py
-    python scripts/regenerate_kanji.py --db jamdict.db  # pakai database yang sudah ada
-    python scripts/regenerate_kanji.py --write          # tulis hasilnya ke agje/charsets.py
+Usage:
+    python scripts/regenerate_kanji.py                  # download data, compare with charsets.py
+    python scripts/regenerate_kanji.py --db jamdict.db  # use an existing database
+    python scripts/regenerate_kanji.py --write          # write the result to agje/charsets.py
 
-Butuh koneksi internet hanya bila --db tidak diberikan (hanya untuk pengembangan; program
-utamanya tidak memakai jaringan).
+Internet is needed only without --db (development only; the program itself uses no network).
+
 """
 
 import argparse
@@ -33,7 +33,7 @@ JINMEI_GRADES = ("9", "10")
 
 
 def download_db(workdir):
-    """Unduh jamdict-data dari PyPI dan ekstrak jamdict.db."""
+    """Download jamdict-data from PyPI and extract jamdict.db."""
     subprocess.run(
         [sys.executable, "-m", "pip", "download", PACKAGE, "--no-deps", "--no-binary", ":all:", "-d", str(workdir)],
         check=True,

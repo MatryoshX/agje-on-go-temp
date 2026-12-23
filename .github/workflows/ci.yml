@@ -1,8 +1,8 @@
 name: CI
 
-# Menjalankan pemeriksaan yang sama dengan `python scripts/check.py` di komputer bersih milik
-# GitHub, tiap push ke main dan tiap pull request. Tidak menggantikan uji manual GUI di
-# komputer sendiri (font sistem, jendela asli).
+# Runs the same checks as `python scripts/check.py` on a clean GitHub machine,
+# on every push to main and every pull request. It does not replace manual GUI testing
+# on your own computer (system fonts, real windows).
 on:
   push:
     branches: [main]
@@ -30,7 +30,7 @@ jobs:
             requirements.txt
             requirements-dev.txt
 
-      # Tes render butuh minimal satu font Jepang; tanpa ini tes tersebut dilewati.
+      # Render tests need at least one Japanese font; without it they are skipped.
       - name: Pasang font Jepang
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
 

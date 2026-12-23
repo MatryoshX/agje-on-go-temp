@@ -1,4 +1,4 @@
-"""Tes bentuk ikon (CP10): python -m unittest discover -s tests -v"""
+"""Icon shape tests (CP10): python -m unittest discover -s tests -v"""
 
 import json
 import os
@@ -30,7 +30,7 @@ def _have_font():
         return False
 
 
-def _write_json(tmp, data, name="bentuk.json"):
+def _write_json(tmp, data, name="shape.json"):
     path = os.path.join(tmp, name)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f)
@@ -47,7 +47,7 @@ class BuiltinShapeTests(unittest.TestCase):
                 self.assertGreaterEqual(max(xs.max() - xs.min(), ys.max() - ys.min()) + 1, glyphfill.SPAN * S - 2)
                 self.assertAlmostEqual((xs.max() + xs.min() + 1) / 2, S / 2, delta=2)
                 self.assertAlmostEqual((ys.max() + ys.min() + 1) / 2, S / 2, delta=2)
-                self.assertTrue(0.1 < m.mean() < 0.6)  # cukup tebal untuk diisi, dan bukan memenuhi kanvas
+                self.assertTrue(0.1 < m.mean() < 0.6)  # thick enough to fill, without filling the whole canvas
 
     def test_deterministic(self):
         for name in shapes.SHAPE_NAMES:
@@ -58,15 +58,15 @@ class BuiltinShapeTests(unittest.TestCase):
     def test_holes_are_empty_and_body_is_filled(self):
         padlock = shapes.render_shape_mask(shapes.builtin_shape("padlock"), S, glyphfill.SPAN)
         ys, xs = np.nonzero(padlock)
-        # lubang kunci di tengah badan gembok, sedikit di bawah titik tengah kotak tinta
+        # keyhole in the middle of the padlock body, slightly below the ink box center
         cy = int(ys.min() + (ys.max() - ys.min()) * 0.66)
         cx = S // 2
         self.assertFalse(padlock[cy, cx])
         self.assertTrue(padlock[int(ys.max() - 10), cx])
         crescent = shapes.render_shape_mask(shapes.builtin_shape("crescent"), S, glyphfill.SPAN)
         row = crescent[S // 2]
-        self.assertTrue(row[int(S * 0.2)])  # badan sabit di sisi kiri
-        self.assertFalse(row[S // 2 :].any())  # sisi kanan di tengah tinggi sudah terpotong lingkaran pengurang
+        self.assertTrue(row[int(S * 0.2)])  # crescent body on the left side
+        self.assertFalse(row[S // 2 :].any())  # the right side at mid height is cut by the subtracting circle
 
     def test_unknown_name(self):
         with self.assertRaises(ValueError):
@@ -85,7 +85,7 @@ class CustomShapeFileTests(unittest.TestCase):
             )
             m = shapes.render_shape_mask(shapes.load_shape_file(path), S, 0.8)
             self.assertTrue(m[S // 2 - 150, S // 2])
-            self.assertFalse(m[S // 2, S // 2])  # lubang di tengah
+            self.assertFalse(m[S // 2, S // 2])  # hole in the middle
             self.assertFalse(m[5, 5])
 
     def test_scale_free(self):
@@ -97,11 +97,11 @@ class CustomShapeFileTests(unittest.TestCase):
         bad = {
             "bukan objek": [1, 2, 3],
             "tanpa polygons": {"holes": []},
-            "polygons kosong": {"polygons": []},
-            "kurang dari 3 titik": {"polygons": [[[0, 0], [1, 1]]]},
+            "empty polygons": {"polygons": []},
+            "fewer than 3 points": {"polygons": [[[0, 0], [1, 1]]]},
             "titik bukan angka": {"polygons": [[[0, 0], [1, "a"], [2, 2]]]},
             "titik tiga nilai": {"polygons": [[[0, 0, 0], [1, 1, 1], [2, 2, 2]]]},
-            "polygons bukan daftar": {"polygons": "segitiga"},
+            "polygons not a list": {"polygons": "segitiga"},
             "terlalu banyak titik": {"polygons": [[[i, i % 7] for i in range(shapes.MAX_POINTS + 1)]]},
         }
         with tempfile.TemporaryDirectory() as tmp:
@@ -114,7 +114,7 @@ class CustomShapeFileTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 shapes.load_shape_file(broken)
             with self.assertRaises(ValueError):
-                shapes.load_shape_file(os.path.join(tmp, "tidak-ada.json"))
+                shapes.load_shape_file(os.path.join(tmp, "missing.json"))
 
     def test_degenerate_shape_rejected(self):
         with self.assertRaises(ValueError):
@@ -136,7 +136,7 @@ class OptionsAndCliTests(unittest.TestCase):
         o = core.Options(mode="glyphfill", shape="heart", big_char="\u611b")
         cmd = to_cli(o)
         self.assertIn("--shape heart", cmd)
-        self.assertNotIn("--big-char", cmd)  # bentuk menggantikan huruf besar
+        self.assertNotIn("--big-char", cmd)  # the shape replaces the large character
         args = build_parser().parse_args(shlex.split(cmd)[2:])
         self.assertEqual(options_from_args(args, args.cmd).shape, "heart")
         o = core.Options(mode="glyphfill", shape=shapes.CUSTOM, shape_file="/tmp/a b.json")
@@ -159,7 +159,7 @@ class OptionsAndCliTests(unittest.TestCase):
         self.assertEqual((o2.shape, o2.shape_file), ("sakura", "x.json"))
 
 
-@unittest.skipUnless(_have_font(), "tidak ada font Jepang di sistem")
+@unittest.skipUnless(_have_font(), "no Japanese font on this system")
 class RenderTests(unittest.TestCase):
     BASE = {"mode": "glyphfill", "seed": 5, "fill_attempts": 6000, "fill_size": "depth"}
 
@@ -170,7 +170,7 @@ class RenderTests(unittest.TestCase):
                 img = core.render(opts)
                 mask = shapes.render_shape_mask(shapes.builtin_shape(name), S, glyphfill.SPAN)
                 self.assertFalse((content_mask(img, opts) & ~mask).any())
-                self.assertGreater(content_mask(img, opts).sum(), mask.sum() * 0.3)  # benar-benar terisi
+                self.assertGreater(content_mask(img, opts).sum(), mask.sum() * 0.3)  # really filled
 
     def test_same_seed_same_picture_and_different_seed_differs(self):
         a = core.render(core.Options(shape="heart", **self.BASE))
@@ -202,7 +202,7 @@ class RenderTests(unittest.TestCase):
                 self.assertFalse((content_mask(img, opts) & outside_zone_mask(opts)).any())
 
     def test_silhouette_readable_at_small_sizes(self):
-        """Ukuran kecil logo: rata-rata terang di dalam siluet harus jauh di atas latar (selisih tingkat abu-abu)."""
+        """Small logo sizes: mean brightness inside the silhouette must be well above the background (gray levels)."""
         for name in ("heart", "padlock", "bolt"):
             opts = core.Options(shape=name, **self.BASE)
             img = core.render(opts)

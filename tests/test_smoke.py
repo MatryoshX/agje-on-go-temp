@@ -1,4 +1,4 @@
-"""Uji asap: python -m unittest discover -s tests -v"""
+"""Smoke test: python -m unittest discover -s tests -v"""
 
 import os
 import sys
@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from agje import core, fonts
 from agje.charsets import HIRAGANA, JINMEI, JOYO, KATAKANA
 from agje.cli import build_parser, options_from_args, to_cli
-from agje.themes import PRESETS, Theme, random_theme
+from agje.themes import OLD_NAMES, PRESETS, Theme, get_theme, random_theme
 
 
 def _have_font():
@@ -54,7 +54,7 @@ class OptionsTests(unittest.TestCase):
         self.assertEqual(o2.seed, 4)
 
 
-@unittest.skipUnless(_have_font(), "tidak ada font Jepang di sistem")
+@unittest.skipUnless(_have_font(), "no Japanese font on this system")
 class RenderTests(unittest.TestCase):
     def test_eye_circle(self):
         im = core.render(core.Options(mode="eye", density=20000, circle=True))
@@ -73,3 +73,9 @@ class RenderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OldThemeNameTests(unittest.TestCase):
+    def test_old_preset_names_still_work(self):
+        for old, new in OLD_NAMES.items():
+            self.assertEqual(get_theme(old).name, get_theme(new).name)

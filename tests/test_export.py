@@ -1,4 +1,4 @@
-"""Tes ekspor: ukuran PNG, potong bulat, CLI, dan preset lama (fixture dari v0.6.0)."""
+"""Export tests: PNG sizes, circle crop, CLI and old presets (fixtures from v0.6.0)."""
 
 import contextlib
 import io
@@ -31,13 +31,13 @@ class ExportImageTests(unittest.TestCase):
         img = Image.new("RGB", (core.S, core.S), (10, 20, 30))
         for size in export.EXPORT_SIZES:
             self.assertEqual(export.export_image(img, size).size, (size, size))
-        self.assertIs(export.export_image(img, 1024), img)  # 1024 tidak diubah sama sekali
+        self.assertIs(export.export_image(img, 1024), img)  # 1024 is not changed at all
         for bad in (0, 256, 2048, "512", None):
             with self.assertRaises(ValueError):
                 export.export_image(img, bad)
 
     def test_rgba_has_no_dark_fringe(self):
-        # bulatan putih berlatar transparan: setelah diperkecil, tepi tidak boleh menjadi abu-abu atau gelap
+        # white disc on a transparent background: after shrinking, the edge must not turn gray or dark
         img = Image.new("RGBA", (core.S, core.S), (0, 0, 0, 0))
         mask = Image.new("L", img.size, 0)
         from PIL import ImageDraw
@@ -61,7 +61,7 @@ FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 SMALL = {"mode": "glyphfill", "seed": 2, "big_char": "\u611b", "fill_attempts": 8000}
 
 
-@unittest.skipUnless(_have_font(), "tidak ada font Jepang di sistem")
+@unittest.skipUnless(_have_font(), "no Japanese font on this system")
 class CircleRenderTests(unittest.TestCase):
     def test_default_is_opaque_rgb(self):
         im = core.render(core.Options(**SMALL))
@@ -73,7 +73,7 @@ class CircleRenderTests(unittest.TestCase):
         yy, xx = np.mgrid[0 : core.S, 0 : core.S]
         r = np.hypot(xx - (core.S - 1) / 2, yy - (core.S - 1) / 2)
         self.assertTrue((a[r > core.S / 2 + 1] == 0).all())
-        self.assertTrue((a[r < core.S / 2 - 2] == 255).all())  # latar di dalam lingkaran tetap buram
+        self.assertTrue((a[r < core.S / 2 - 2] == 255).all())  # the background inside the circle stays opaque
 
     def test_invalid_export_size(self):
         with self.assertRaises(ValueError):
@@ -88,7 +88,7 @@ class CliAndPresetTests(unittest.TestCase):
         o2 = options_from_args(args, args.cmd)
         self.assertTrue(o2.circle)
         self.assertEqual(o2.export_size, 512)
-        plain = to_cli(core.Options(mode="glyphfill"))  # bawaan tidak ikut ditulis
+        plain = to_cli(core.Options(mode="glyphfill"))  # defaults are not written
         self.assertNotIn("--size", plain)
 
     def test_bad_size_rejected_by_parser(self):
@@ -110,7 +110,7 @@ class CliAndPresetTests(unittest.TestCase):
             self.assertEqual(o.export_size, 1024)
 
     def test_v060_area_preset_loads_silently(self):
-        """Fixture dibuat oleh kode v0.6.0: memuat semua bidang lama dengan nilai bawaannya."""
+        """Fixtures made by v0.6.0 code: they hold every old field with its default."""
         notes = []
         o = load_preset(os.path.join(FIXTURES, "preset-v0.6.0-area.json"), warn=notes.append)
         self.assertEqual((o.mode, o.seed, o.big_char, o.circle, o.export_size), ("glyphfill", 9, "\u611b", True, 512))
@@ -127,10 +127,10 @@ class CliAndPresetTests(unittest.TestCase):
     def test_v060_stroke_preset_rejected(self):
         with self.assertRaises(ValueError) as cm:
             load_preset(os.path.join(FIXTURES, "preset-v0.6.0-stroke.json"))
-        self.assertIn("ikuti goresan", str(cm.exception))
+        self.assertIn("follow strokes", str(cm.exception))
 
     def test_v070_eye_preset_loads_silently(self):
-        """Fixture dibuat oleh kode v0.7.0: memuat bidang vortex (arms, twist, ...) yang kini diabaikan."""
+        """Fixtures made by v0.7.0 code: they hold vortex fields (arms, twist, ...) that are now ignored."""
         notes = []
         o = load_preset(os.path.join(FIXTURES, "preset-v0.7.0-eye.json"), warn=notes.append)
         self.assertEqual((o.mode, o.seed, o.circle, o.theme.name), ("eye", 6, True, "Sakura"))
@@ -156,18 +156,18 @@ class CliAndPresetTests(unittest.TestCase):
             )
             o = options_from_args(args, "eye")
         self.assertEqual(o.seed, 4)
-        self.assertIn("Peringatan:", err.getvalue())
+        self.assertIn("Warning:", err.getvalue())
         args = build_parser().parse_args(["glyphfill", "--preset", os.path.join(FIXTURES, "preset-v0.6.0-stroke.json")])
         with self.assertRaises(SystemExit) as cm:
             options_from_args(args, "glyphfill")
-        self.assertIn("ikuti goresan", str(cm.exception))
+        self.assertIn("follow strokes", str(cm.exception))
 
     def test_options_roundtrip(self):
         o = core.Options(export_size=400)
         self.assertEqual(core.Options.from_dict(o.to_dict()).export_size, 400)
 
 
-@unittest.skipUnless(_have_font(), "tidak ada font Jepang di sistem")
+@unittest.skipUnless(_have_font(), "no Japanese font on this system")
 class CliSaveTests(unittest.TestCase):
     def _run(self, argv):
         with contextlib.redirect_stdout(io.StringIO()) as buf:
@@ -187,15 +187,15 @@ class CliSaveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "b.png")
             text = self._run([*self.ARGS, "--circle", "--all-sizes", "--out", out])
-            self.assertEqual(text.count("Tersimpan:"), 3)
-            self.assertFalse(os.path.exists(out))  # hanya berkas bernama ukuran
+            self.assertEqual(text.count("Saved:"), 3)
+            self.assertFalse(os.path.exists(out))  # only size-named files
             for size in export.EXPORT_SIZES:
                 with Image.open(os.path.join(tmp, f"b_{size}.png")) as im:
                     self.assertEqual((im.size, im.mode), ((size, size), "RGBA"))
-                    self.assertEqual(im.getchannel("A").getextrema()[0], 0)  # sudut potong bulat tembus
+                    self.assertEqual(im.getchannel("A").getextrema()[0], 0)  # circle crop corners are transparent
 
     def test_all_sizes_same_picture(self):
-        """Ketiga ukuran berasal dari satu render: versi 512 sama dengan 1024 yang diperkecil."""
+        """All three sizes come from one render: the 512 version equals the shrunk 1024."""
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "c.png")
             self._run([*self.ARGS, "--all-sizes", "--out", out])
@@ -204,9 +204,9 @@ class CliSaveTests(unittest.TestCase):
                 self.assertEqual(np.abs(np.asarray(mid, np.int16) - np.asarray(expect, np.int16)).max(), 0)
 
 
-@unittest.skipUnless(_have_font(), "tidak ada font Jepang di sistem")
+@unittest.skipUnless(_have_font(), "no Japanese font on this system")
 class LogoSetTests(unittest.TestCase):
-    """Set logo aplikasi (CP11): PNG tiap ukuran dan satu .ico berisi semua ukuran sampai 256 px."""
+    """App logo set (CP11): a PNG per size and one .ico with all sizes up to 256 px."""
 
     def _save(self, tmp, **kw):
         img = core.render(core.Options(**{**SMALL, **kw}))
@@ -222,10 +222,10 @@ class LogoSetTests(unittest.TestCase):
             with Image.open(os.path.join(tmp, "logo.ico")) as ico:
                 expect = sorted((s, s) for s in export.LOGO_SIZES if s <= export.ICO_MAX)
                 self.assertEqual(sorted(ico.info["sizes"]), expect)
-                self.assertNotIn((512, 512), ico.info["sizes"])  # .ico tidak memuat di atas 256 px
+                self.assertNotIn((512, 512), ico.info["sizes"])  # .ico holds nothing above 256 px
 
     def test_ico_frames_are_the_exported_pngs(self):
-        """Bingkai .ico sama dengan PNG ukurannya (diperkecil LANCZOS dari 1024), bukan dikecilkan ulang oleh Pillow."""
+        """.ico frames equal the PNG of that size (LANCZOS from 1024), not resized again by Pillow."""
         with tempfile.TemporaryDirectory() as tmp:
             self._save(tmp)
             with Image.open(os.path.join(tmp, "logo.ico")) as ico:
@@ -260,9 +260,9 @@ class LogoSetTests(unittest.TestCase):
                         out,
                     ]
                 )
-            self.assertEqual(buf.getvalue().count("Tersimpan:"), len(export.LOGO_SIZES) + 1)
+            self.assertEqual(buf.getvalue().count("Saved:"), len(export.LOGO_SIZES) + 1)
             self.assertTrue(os.path.exists(os.path.join(tmp, "k.ico")))
-            self.assertFalse(os.path.exists(out))  # hanya berkas bernama ukuran
+            self.assertFalse(os.path.exists(out))  # only size-named files
 
 
 class LogoPathTests(unittest.TestCase):

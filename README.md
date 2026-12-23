@@ -28,12 +28,12 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
   kedalaman goresan, aksen merah opsional). Cetakannya bisa **bentuk ikon** (10 bentuk bawaan atau bentuk
   buatan sendiri dari berkas JSON), cocok untuk logo aplikasi.
 - **Set logo aplikasi:** satu klik (atau `--logo-set`) menulis PNG 16 sampai 1024 px dan satu berkas `.ico`.
-- **GUI:** preview langsung, galeri 6 variasi (susunan atau warna), simpan PNG,
+- **GUI:** preview langsung, simpan PNG,
   simpan/muat preset, salin perintah CLI yang setara.
 - **Semua font Jepang di sistem** dipindai otomatis (Windows, macOS, Linux), termasuk
   face di dalam file `.ttc`. Tiap font ditampilkan dengan persentase cakupan kanjinya.
   Karakter yang tidak ada di font otomatis dilewati, jadi tidak muncul kotak kosong.
-- **Tab Warna:** 15 preset (Hinomaru `#BC002D`, Sakura, Ukiyo-e, Washi, Neon, Emas, dll.),
+- **Tab Color:** 15 preset (Hinomaru `#BC002D`, Sakura, Ukiyo-e, Washi, Neon, Gold, dll.),
   setiap warna bisa diubah, geser
   hue/saturasi/kecerahan, dan tombol tema acak.
 - **Karakter:** hiragana 46 + katakana 46 (dasar), kanji joyo (2136) + jinmeiyo (862),
@@ -68,19 +68,17 @@ GUI memakai Tkinter:
 python gui.py
 ```
 
-1. Tab **Desain**: pilih Mata atau Isi huruf, atur seed dan opsi desain.
+1. Tab **Design**: pilih Eye atau Glyph fill, atur seed dan opsi desain.
    Kotak **Zona aman**: pilih Persegi atau Bulat (margin bawaan 8% dan 6%, bisa diubah).
    Garis panduan di preview: biru = batas potong bulat, kuning = zona aman (tidak ikut tersimpan).
    Kotak **Ekspor**: pilih ukuran simpan.
-   **Simpan PNG...** menulis satu ukuran; **Semua ukuran...** menulis ketiganya (`NAMA_1024.png`, `_512`, `_400`).
-   **Set logo (.ico)...** menulis `NAMA_16.png` sampai `NAMA_1024.png` dan `NAMA.ico`.
-   Di opsi Isi huruf, **Cetakan** memilih huruf besar atau bentuk ikon; **Muat JSON...** memakai bentuk buatan sendiri.
-2. Tab **Font & Karakter**: pilih font dari daftar (kolom cari tersedia), atur karakter.
-3. Tab **Warna**: pilih preset atau ubah warna satu per satu.
-4. **Buat preview** (mode mata butuh beberapa detik; ada tombol Batalkan).
+   **Save PNG** menulis satu ukuran; **All sizes** menulis ketiganya (`NAMA_1024.png`, `_512`, `_400`).
+   **Set logo (.ico)** menulis `NAMA_16.png` sampai `NAMA_1024.png` dan `NAMA.ico`.
+   Di opsi Glyph fill, **Template** memilih huruf besar atau bentuk ikon; **Load JSON** memakai bentuk buatan sendiri.
+2. Tab **Font & Characters**: pilih font dari daftar (kolom cari tersedia), atur karakter.
+3. Tab **Color**: pilih preset atau ubah warna satu per satu.
+4. **Create preview** (mode mata butuh beberapa detik; ada tombol Cancel).
    Centang **Auto-preview** agar otomatis memperbarui (tiap perubahan memicu render ulang beberapa detik).
-5. **Galeri variasi**: buat 6 variasi (seed acak atau warna acak), klik salah satu untuk
-   memakainya, lalu **Simpan PNG**.
 
 ## CLI
 
@@ -90,7 +88,7 @@ python nirmana.py eye --safe-zone circle --safe-margin 6
 python nirmana.py glyphfill --big-char 愛 --fill-size depth --fill-accent 0.15 --outline-accent
 python nirmana.py glyphfill --theme Neon --big-char 渦 --fill-attempts 60000
 python nirmana.py glyphfill --font-name "Noto Serif CJK JP Bold" --random-theme 7
-python nirmana.py eye --theme Emas --color accent=#FF8800 --hue 20
+python nirmana.py eye --theme Gold --color accent=#FF8800 --hue 20
 python nirmana.py fonts --search gothic
 python nirmana.py --help
 ```
@@ -150,7 +148,7 @@ sebagai `--big-char` selama ada di font yang dipilih. Siluet dari gambar sendiri
 - Font sistem dipindai otomatis. Hasil pemindaian disimpan di `~/.agje/fonts_cache.json`
   supaya pembukaan berikutnya cepat. Pakai **Pindai ulang** setelah memasang font baru.
 - Taruh file font di folder `fonts/` (tidak di-commit) atau tambahkan folder lain lewat
-  tombol **Tambah folder font...**.
+  tombol **Tambah folder font**.
 - Varian CJK untuk Korea/China (mis. `Noto Sans CJK KR`) disembunyikan karena bukan font Jepang.
 - Daftar font gratis: https://fonts.google.com/?subset=japanese
 

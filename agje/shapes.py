@@ -1,9 +1,9 @@
-"""Bentuk ikon (CP10): cetakan untuk glyphfill yang digambar lewat kode, bukan dari huruf atau gambar pengguna.
+"""Icon shapes (CP10): glyphfill templates drawn in code, not from characters or user images.
 
-Sebuah bentuk = (polys, holes): daftar poligon yang digabung (union) dikurangi daftar poligon lubang.
-Titiknya (x, y) bebas skala; render_shape_mask mengukur kotak tintanya lalu menskalakan sisi terpanjang
-ke `span` x S dan menaruhnya tepat di tengah, sama seperti huruf besar. Hasilnya deterministik.
-Modul ini tidak tahu apa pun tentang GUI atau CLI, dan tidak mengimpor `core`.
+A shape = (polys, holes): polygons to unite minus hole polygons.
+Points (x, y) are scale-free; render_shape_mask measures the ink box, scales the longest side
+to `span` x S and centers it, like the large character. The result is deterministic.
+This module knows nothing about the GUI or CLI and does not import `core`.
 """
 
 import json
@@ -12,19 +12,19 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 
-SUPERSAMPLE = 3  # gambar 3x lebih besar lalu dirata-ratakan agar tepi mulus
-MAX_POINTS = 5000  # batas total titik pada bentuk kustom (berkas JSON salah tidak membuat render macet)
+SUPERSAMPLE = 3  # draw 3x larger then average for smooth edges
+MAX_POINTS = 5000  # limit on total points in a custom shape (a bad JSON file must not stall rendering)
 
 
 # --------------------------------------------------------------------------
-# Bantuan geometri
+# Geometry helpers
 # --------------------------------------------------------------------------
 def _circle(cx, cy, r, n=96):
     return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
 def _quad(p0, c, p1, n=16):
-    """Titik di sepanjang lengkung kuadrat p0 -> p1 dengan titik kendali c (tanpa titik awal)."""
+    """Points along the quadratic curve p0 -> p1 with control point c (without the start point)."""
     out = []
     for i in range(1, n + 1):
         t = i / n
@@ -38,12 +38,12 @@ def _quad(p0, c, p1, n=16):
 
 
 def _mirror(pts):
-    """Cermin kanan-ke-kiri, urutan dibalik agar kontur tetap menyambung."""
+    """Mirror right to left, reversed so the outline stays connected."""
     return [(-x, y) for x, y in reversed(pts)]
 
 
 # --------------------------------------------------------------------------
-# Bentuk bawaan (y ke bawah). Semuanya berbadan tebal agar muat huruf pengisi.
+# Built-in shapes (y points down). All are thick enough to hold fill characters.
 # --------------------------------------------------------------------------
 def _heart():
     pts = []
@@ -83,9 +83,9 @@ def _sakura():
     pts = []
     for i in range(360):
         a = 2 * math.pi * i / 360
-        phi = (a + math.pi / 2 + math.pi / 5) % (2 * math.pi / 5) - math.pi / 5  # sudut dari tengah kelopak
+        phi = (a + math.pi / 2 + math.pi / 5) % (2 * math.pi / 5) - math.pi / 5  # angle of the petal center
         r = 0.62 + 0.38 * math.cos(2.5 * phi)
-        r -= 0.14 * math.exp(-((phi / 0.17) ** 2))  # takik di ujung kelopak
+        r -= 0.14 * math.exp(-((phi / 0.17) ** 2))  # notch at the petal tip
         pts.append((r * math.cos(a), r * math.sin(a)))
     return [pts], []
 
@@ -103,7 +103,7 @@ def _house():
 def _drop():
     d, r = 0.85, 0.4
     start = math.acos(r / d)
-    cy = d - 0.6  # pusat lingkaran; ujung atas di y = -0.6
+    cy = d - 0.6  # circle center; the top tip is at y = -0.6
     arc = []
     n = 90
     for i in range(n + 1):
@@ -141,71 +141,69 @@ BUILTIN = {
     "bolt": _bolt,
 }
 SHAPE_NAMES = tuple(BUILTIN)
-CUSTOM = "custom"  # nilai opts.shape bila bentuk berasal dari berkas JSON
+CUSTOM = "custom"  # value of opts.shape when the shape comes from a JSON file
 
 
 def builtin_shape(name):
     if name not in BUILTIN:
-        raise ValueError(
-            f"Bentuk tidak dikenal: {name!r}. Pilihan: {', '.join(SHAPE_NAMES)}, atau {CUSTOM} (berkas JSON)."
-        )
+        raise ValueError(f"Unknown shape: {name!r}. Pilihan: {', '.join(SHAPE_NAMES)}, or {CUSTOM} (JSON file).")
     return BUILTIN[name]()
 
 
 # --------------------------------------------------------------------------
-# Bentuk kustom: berkas JSON {"polygons": [[[x, y], ...], ...], "holes": [...]}
+# Custom shape: JSON file {"polygons": [[[x, y], ...], ...], "holes": [...]}
 # --------------------------------------------------------------------------
 def _clean_contours(raw, label):
     if not isinstance(raw, list):
-        raise ValueError(f"Berkas bentuk: '{label}' harus berupa daftar poligon.")
+        raise ValueError(f"Shape file: '{label}' must be a list of polygons.")
     out = []
     for poly in raw:
         if not isinstance(poly, list) or len(poly) < 3:
-            raise ValueError(f"Berkas bentuk: tiap poligon di '{label}' butuh minimal 3 titik.")
+            raise ValueError(f"Shape file: each polygon in '{label}' needs at least 3 points.")
         pts = []
         for p in poly:
             ok = isinstance(p, list | tuple) and len(p) == 2 and all(isinstance(v, int | float) for v in p)
             if not ok or not all(math.isfinite(v) for v in p):
-                raise ValueError(f"Berkas bentuk: titik harus berupa pasangan angka [x, y], bukan {p!r}.")
+                raise ValueError(f"Shape file: a point must be a number pair [x, y], not {p!r}.")
             pts.append((float(p[0]), float(p[1])))
         out.append(pts)
     return out
 
 
 def load_shape_file(path):
-    """Baca bentuk kustom dari berkas JSON. 'polygons' wajib; 'holes' opsional. Koordinat bebas skala."""
+    """Read a custom shape from a JSON file. 'polygons' is required, 'holes' optional. Coordinates are scale-free."""
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except OSError as e:
-        raise ValueError(f"Berkas bentuk tidak bisa dibaca: {e}") from None
+        raise ValueError(f"Cannot read shape file: {e}") from None
     except json.JSONDecodeError as e:
-        raise ValueError(f"Berkas bentuk bukan JSON yang valid: {e}") from None
+        raise ValueError(f"Shape file is not valid JSON: {e}") from None
     if not isinstance(data, dict) or "polygons" not in data:
-        raise ValueError("Berkas bentuk harus berupa objek JSON dengan kunci 'polygons' (dan 'holes' bila perlu).")
+        raise ValueError("Shape file must be a JSON object with 'polygons' (and 'holes' if needed).")
     polys = _clean_contours(data["polygons"], "polygons")
     holes = _clean_contours(data.get("holes", []), "holes")
     if not polys:
-        raise ValueError("Berkas bentuk: 'polygons' tidak boleh kosong.")
+        raise ValueError("Shape file: 'polygons' must not be empty.")
     if sum(len(p) for p in polys + holes) > MAX_POINTS:
-        raise ValueError(f"Berkas bentuk: total titik melebihi {MAX_POINTS}.")
+        raise ValueError(f"Shape file: total points exceed {MAX_POINTS}.")
     return polys, holes
 
 
 def resolve_shape(opts):
-    """(polys, holes) dari opts.shape: nama bawaan, atau 'custom' dengan opts.shape_file."""
+    """(polys, holes) from opts.shape: a built-in name, or 'custom' with opts.shape_file."""
     if opts.shape == CUSTOM:
         if not opts.shape_file:
-            raise ValueError("Bentuk 'custom' butuh berkas JSON (--shape-file).")
+            raise ValueError("Shape 'custom' needs a JSON file (--shape-file).")
         return load_shape_file(opts.shape_file)
     return builtin_shape(opts.shape)
 
 
 # --------------------------------------------------------------------------
-# Topeng
+# Mask
 # --------------------------------------------------------------------------
 def _raster(shape, size, scale, mid):
-    """Gambar gabungan poligon dikurangi lubang pada kanvas size x size (L); `mid` jadi titik tengah."""
+    """Draw united polygons minus holes on a size x size canvas (L); `mid` is the center."""
     polys, holes = shape
     img = Image.new("L", (size, size), 0)
     d = ImageDraw.Draw(img)
@@ -216,24 +214,24 @@ def _raster(shape, size, scale, mid):
 
 
 def render_shape_mask(shape, S, span):
-    """Topeng boolean SxS: sisi terpanjang tinta = span x S, tepat di tengah. Gabungan poligon dikurangi lubang.
+    """Boolean SxS mask: longest ink side = span x S, centered. United polygons minus holes.
 
-    Ukuran dan tengah diukur dari tinta yang tersisa (bukan kotak poligon), jadi bentuk yang dipotong lubang,
-    seperti bulan sabit, tetap terpusat.
+    Size and center are measured from the remaining ink (not the polygon box), so shapes cut by holes,
+    such as the crescent, stay centered.
     """
     polys, _ = shape
     pts = np.array([p for c in polys for p in c], float)
     lo, hi = pts.min(axis=0), pts.max(axis=0)
     longest = float((hi - lo).max())
     if longest <= 0:
-        raise ValueError("Bentuk tidak punya luas.")
+        raise ValueError("Shape has no area.")
     k = SUPERSAMPLE
     big = S * k
     scale, mid = span * S * k / longest, (lo + hi) / 2
-    # lintasan 1: ukur kotak tinta sebenarnya; lintasan 2: skalakan dan pusatkan berdasarkan kotak itu
+    # pass 1: measure the real ink box; pass 2: scale and center using that box
     ys, xs = np.nonzero(np.asarray(_raster(shape, big, scale, mid)) > 127)
     if xs.size == 0:
-        raise ValueError("Bentuk tidak punya luas.")
+        raise ValueError("Shape has no area.")
     ink_lo = np.array([xs.min(), ys.min()], float)
     ink_hi = np.array([xs.max() + 1, ys.max() + 1], float)
     ink_longest = float((ink_hi - ink_lo).max())

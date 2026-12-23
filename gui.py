@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Buka antarmuka grafis: python gui.py"""
+"""Open the graphical interface: python gui.py"""
 
 from agje.gui import run
 

@@ -46,10 +46,8 @@ tetap menyebut vortex apa adanya; bagian lain dokumen ini menggambarkan keadaan 
 
 ## 4. Penyimpangan dari guideline
 
-1. **Bahasa kode.** Default guideline: komentar, docstring, dan teks tampilan program berbahasa Inggris.
-   Proyek ini memakai **Indonesia** untuk komentar, docstring, dan teks CLI/GUI (keputusan sejak awal;
-   identifier tetap Inggris). Diseragamkan ke Inggris di CP12
-   (keputusan pemilik 2026-12-21).
+1. **Bahasa kode (selesai di CP12).** Komentar, docstring, dan teks CLI/GUI kini berbahasa Inggris sesuai
+   guideline bagian 10; dokumen dan pesan skrip tetap Indonesia.
 2. **Tingkat Ringan.** Tanpa model ancaman penuh, tanpa tag `cpN`, tanpa skrip verifikasi per CP (satu
    `scripts/check.py` untuk semuanya), pelacak status ringkas, dan paket `APPLY.md` yang singkat.
 
@@ -126,7 +124,7 @@ file font di repo.
 | CP9 | Selesai (check.py semua OK, H1 sampai H8 sesuai, CI hijau, README menampilkan tiga contoh isi huruf) | v0.8.0 | 2026-12-20 (commit `8f4f428`) |
 | CP10 | Selesai (check.py semua OK, I1 sampai I9 sesuai, CI hijau) | v0.9.0 | 2026-12-20 (commit `edc6add`) |
 | CP11 | Selesai, digabung ke CP10 (satu paket, satu versi v0.9.0) | v0.9.0 | 2026-12-20 (commit `edc6add`) |
-| CP12 | Direncanakan | v0.10.0 | - |
+| CP12 | Menunggu verifikasi pemilik | v0.10.0 | - |
 | CP13 | Direncanakan | v0.11.0 | - |
 | CP14 | Direncanakan | v0.12.0 | - |
 
@@ -445,6 +443,14 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   CP14 sekitar 400 (dipecah bila melebihi 600).
   (7) Tambahan pemilik di chat yang sama: galeri variasi **dihapus**. Dimasukkan ke CP12 supaya kode yang dibuang
   tidak ikut diterjemahkan; ini juga melonggarkan ruang panel kanan untuk CP14.
+
+- 2026-12-22, CP12 (versi 0.10.0; cakupan CP tidak berubah): (1) Keputusan pemilik (opsi A): tombol muat/simpan preset
+  dipindah ke panel kanan, di bawah preview, bersama "Copy CLI" (agar tidak terpotong). (2) Tab `Desain` dirapatkan agar muat di 1080 x 700: jarak vertikal
+  diperkecil, keterangan garis panduan dan "0 = otomatis" digabung ke label, keterangan bentuk ikon dihapus. Diukur
+  di Xvfb: mode isi huruf butuh 681 dari 700 px. (3) Galeri variasi dihapus; teks dan komentar diterjemahkan.
+  Tidak ada perubahan dependensi, format preset, atau kode render selain teks.
+  Diuji di sandbox Linux: `check.py` semua `[OK]`; 12 render identik bit-demi-bit dengan v0.9.0.
+  BELUM diuji: tampilan GUI di Windows, dialog berkas, dan CI di GitHub.
 
 ## 11. Glosarium singkat
 
