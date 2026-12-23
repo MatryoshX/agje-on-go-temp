@@ -9,7 +9,7 @@ import sys
 from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .core import SAFE_ZONES, Options, dropped_fields, render
-from .export import EXPORT_SIZES, save_all, save_logo_set, save_png
+from .export import EXPORT_SIZES, save_all, save_png
 from .glyphfill import FILL_SIZES
 from .shapes import CUSTOM, SHAPE_NAMES
 from .themes import COLOR_KEYS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
@@ -134,12 +134,7 @@ def _common(p):
     g.add_argument(
         "--all-sizes",
         action="store_true",
-        help="save all three sizes: NAME_1024.png, NAME_512.png, NAME_400.png (ignores --size)",
-    )
-    g.add_argument(
-        "--logo-set",
-        action="store_true",
-        help="save an app logo set: NAME_16.png to NAME_1024.png and NAME.ico (ignores --size and --all-sizes)",
+        help="save every size as NAME_16.png to NAME_1024.png, plus NAME.ico (ignores --size)",
     )
     g = p.add_argument_group("safe zone")
     g.add_argument(
@@ -333,10 +328,7 @@ def main(argv=None):
         img = render(o, progress=prog)
     except (ValueError, RuntimeError) as e:
         raise SystemExit(f"Failed: {e}") from None
-    if getattr(args, "logo_set", False):
-        for path in save_logo_set(img, out):
-            print("Saved:", path)
-    elif getattr(args, "all_sizes", False):
+    if getattr(args, "all_sizes", False):
         for path in save_all(img, out):
             print("Saved:", path)
     else:

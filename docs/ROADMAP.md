@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.8 | 2026-12-21 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.9 | 2026-12-23 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -31,7 +31,7 @@ tetap menyebut vortex apa adanya; bagian lain dokumen ini menggambarkan keadaan 
 | Alat pengembangan | `ruff` (format dan lint, versi dikunci di `requirements-dev.txt`), `unittest` untuk tes |
 | Perintah pemeriksaan | `python scripts/check.py` (hijau sebelum commit) |
 | OS | Lintas OS (Windows, macOS, Linux); GUI dan font diverifikasi pemilik di komputernya |
-| Keluaran | PNG 1024x1024; opsi potong bulat (PNG transparan); zona aman opsional (mulai CP4); ukuran 1024/512/400 (CP7); set logo PNG 16 sampai 1024 dan `.ico` sampai 256 px (CP11) |
+| Keluaran | PNG 1024x1024; opsi potong bulat (PNG transparan); zona aman opsional (mulai CP4); ukuran simpan 16, 24, 32, 48, 64, 128, 256, 400, 512, 1024, satuan atau sekaligus dengan `.ico` sampai 256 px (CP13); ukuran di bawah 1024 ditajamkan (CP13) |
 | Bentuk ikon | 10 bentuk bawaan digambar lewat kode (`agje/shapes.py`: heart, star, shield, padlock, sakura, crescent, house, drop, cloud, bolt) dan bentuk kustom dari poligon JSON. Sumber bentuk tidak boleh berasal dari gambar milik pengguna (CP10) |
 | Karakter | Hiragana 46 + katakana 46 (dasar), kanji joyo (2136) + jinmeiyo (862); kokuji sebagai pilihan |
 | Font | Tidak dikemas di repo; memakai font sistem, folder `fonts/` (tidak di-commit), atau folder tambahan |
@@ -124,8 +124,8 @@ file font di repo.
 | CP9 | Selesai (check.py semua OK, H1 sampai H8 sesuai, CI hijau, README menampilkan tiga contoh isi huruf) | v0.8.0 | 2026-12-20 (commit `8f4f428`) |
 | CP10 | Selesai (check.py semua OK, I1 sampai I9 sesuai, CI hijau) | v0.9.0 | 2026-12-20 (commit `edc6add`) |
 | CP11 | Selesai, digabung ke CP10 (satu paket, satu versi v0.9.0) | v0.9.0 | 2026-12-20 (commit `edc6add`) |
-| CP12 | Menunggu verifikasi pemilik | v0.10.0 | - |
-| CP13 | Direncanakan | v0.11.0 | - |
+| CP12 | Selesai (check.py semua OK, J1 sampai J6 sesuai, CI hijau) | v0.10.0 | 2026-12-23 (commit `95af5b5`) |
+| CP13 | Menunggu verifikasi pemilik | v0.11.0 | - |
 | CP14 | Direncanakan | v0.12.0 | - |
 
 Tanggal "Selesai" = tanggal commit masuk ke GitHub.
@@ -451,6 +451,17 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   Tidak ada perubahan dependensi, format preset, atau kode render selain teks.
   Diuji di sandbox Linux: `check.py` semua `[OK]`; 12 render identik bit-demi-bit dengan v0.9.0.
   BELUM diuji: tampilan GUI di Windows, dialog berkas, dan CI di GitHub.
+- 2026-12-23, verifikasi CP12: `check.py` semua `[OK]`, J1 sampai J6 sesuai, CI hijau; commit `95af5b5`, tag `v0.10.0`.
+
+- 2026-12-23, CP13 (versi 0.11.0; cakupan tidak berubah, metode pengecilan diperjelas): (1) Temuan sebelum
+  implementasi: mencampur piksel di ruang linear membuat tema gelap lebih kontras tetapi tema terang (Washi) lebih
+  pudar daripada LANCZOS biasa. Keputusan pemilik: **otomatis menurut latar** (dibaca dari cincin piksel terluar);
+  latar gelap dicampur di ruang linear, latar terang apa adanya; keduanya ditajamkan (unsharp 0,8, radius 0,6).
+  Kekuatan 1,5 ditolak karena butiran huruf tampak kasar. (2) Keputusan pemilik: `--logo-set` dihapus,
+  `--all-sizes` menulis semua ukuran dan `.ico`; di GUI satu tombol **All sizes + .ico**. (3) Preset versi tetap 1;
+  konsekuensi yang diterima: preset berukuran baru ditolak oleh 0.10.0 ke bawah. (4) Warna dan alfa diperkecil
+  terkali-alfa agar tepi potong bulat tidak berpinggiran (tes dengan warna tersembunyi hitam dan putih).
+  Tidak ada perubahan dependensi atau kode render; PNG 1024 identik dengan 0.10.0 (4 kasus di sandbox).
 
 ## 11. Glosarium singkat
 

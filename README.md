@@ -27,7 +27,7 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
   yang goresannya diisi huruf-huruf kecil di dalam bentuk huruf (isi area); ukuran pengisi acak atau menurut
   kedalaman goresan, aksen merah opsional). Cetakannya bisa **bentuk ikon** (10 bentuk bawaan atau bentuk
   buatan sendiri dari berkas JSON), cocok untuk logo aplikasi.
-- **Set logo aplikasi:** satu klik (atau `--logo-set`) menulis PNG 16 sampai 1024 px dan satu berkas `.ico`.
+- **Semua ukuran:** satu klik (atau `--all-sizes`) menulis PNG 16 sampai 1024 px dan satu berkas `.ico`, cocok untuk logo aplikasi.
 - **GUI:** preview langsung, simpan PNG,
   simpan/muat preset, salin perintah CLI yang setara.
 - **Semua font Jepang di sistem** dipindai otomatis (Windows, macOS, Linux), termasuk
@@ -72,8 +72,8 @@ python gui.py
    Kotak **Zona aman**: pilih Persegi atau Bulat (margin bawaan 8% dan 6%, bisa diubah).
    Garis panduan di preview: biru = batas potong bulat, kuning = zona aman (tidak ikut tersimpan).
    Kotak **Ekspor**: pilih ukuran simpan.
-   **Save PNG** menulis satu ukuran; **All sizes** menulis ketiganya (`NAMA_1024.png`, `_512`, `_400`).
-   **Set logo (.ico)** menulis `NAMA_16.png` sampai `NAMA_1024.png` dan `NAMA.ico`.
+   **Save PNG** menulis satu ukuran; **All sizes + .ico** menulis `NAMA_16.png` sampai `NAMA_1024.png` dan `NAMA.ico`.
+   Ukuran di bawah 1024 ditajamkan otomatis.
    Di opsi Glyph fill, **Template** memilih huruf besar atau bentuk ikon; **Load JSON** memakai bentuk buatan sendiri.
 2. Tab **Font & Characters**: pilih font dari daftar (kolom cari tersedia), atur karakter.
 3. Tab **Color**: pilih preset atau ubah warna satu per satu.
@@ -112,9 +112,8 @@ Hasil disimpan di `output/` (diabaikan Git). Ganti dengan `--out`.
 | `--weights 1,1,2` | Proporsi hiragana, katakana, kanji |
 | `--extra-chars TEKS` | Karakter tambahan |
 | `--circle` | Potong bulat (sudut di luar lingkaran transparan) |
-| `--size 1024\|512\|400` | Sisi PNG hasil (bawaan 1024); diperkecil dari render 1024 |
-| `--all-sizes` | Simpan ketiga ukuran sekaligus: `NAMA_1024.png`, `NAMA_512.png`, `NAMA_400.png` |
-| `--logo-set` | Simpan set logo aplikasi: `NAMA_16.png`, `_24`, `_32`, `_48`, `_64`, `_128`, `_256`, `_512`, `_1024` dan `NAMA.ico` (mengabaikan `--size` dan `--all-sizes`) |
+| `--size N` | Sisi PNG hasil: 16, 24, 32, 48, 64, 128, 256, 400, 512, atau 1024 (bawaan); diperkecil dari render 1024 lalu ditajamkan |
+| `--all-sizes` | Simpan semua ukuran di atas (`NAMA_16.png` sampai `NAMA_1024.png`) dan `NAMA.ico` (mengabaikan `--size`) |
 | `--safe-zone square\|circle` | Zona aman: perkecil isi agar tidak melewati zona persegi atau bulat (bawaan: mati) |
 | `--safe-margin PERSEN` | Margin zona aman dari tiap tepi, persen sisi kanvas (bawaan 8 untuk `square`, 6 untuk `circle`; 0 sampai 30) |
 | `--preset FILE` | Muat pengaturan dari preset JSON buatan GUI |
@@ -136,7 +135,7 @@ poligon (titik `[x, y]`, skala bebas, y ke bawah). `polygons` digabung, lalu `ho
 ```
 
 ```bash
-python nirmana.py glyphfill --shape-file bentuk.json --logo-set --out output/logo.png
+python nirmana.py glyphfill --shape-file bentuk.json --all-sizes --out output/logo.png
 ```
 
 Bentuk diskalakan otomatis (sisi terpanjang 80% kanvas) dan dipusatkan. Pakai bentuk yang berbadan tebal: bagian
@@ -162,7 +161,7 @@ sebagai `--big-char` selama ada di font yang dipilih. Siluet dari gambar sendiri
 │   ├── core.py         # mesin render (eye)
 │   ├── glyphfill.py    # bentuk glyphfill (huruf besar atau ikon diisi huruf kecil)
 │   ├── shapes.py       # bentuk ikon bawaan dan bentuk kustom (JSON)
-│   ├── export.py       # simpan PNG, semua ukuran, set logo dan .ico
+│   ├── export.py       # simpan PNG satuan, semua ukuran dan .ico
 │   ├── themes.py       # tema warna dan preset
 │   ├── fonts.py        # pemindaian font Jepang
 │   ├── charsets.py     # hiragana, katakana, kanji

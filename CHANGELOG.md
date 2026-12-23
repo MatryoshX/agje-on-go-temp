@@ -3,6 +3,12 @@
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
 (bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
 
+## 0.11.0 (2026-12-23)
+
+- CP13: satu daftar ukuran simpan (16, 24, 32, 48, 64, 128, 256, 400, 512, 1024). Tombol **All sizes** dan **Set logo** digabung menjadi **All sizes + .ico**. CLI: `--all-sizes` menulis semua ukuran dan `.ico`; `--logo-set` dihapus.
+- Ukuran di bawah 1024 ditajamkan; pada latar gelap piksel juga dicampur di ruang warna linear. PNG 1024 tidak berubah.
+- Preset yang menyimpan ukuran baru (mis. 128) ditolak oleh 0.10.0 ke bawah.
+
 ## 0.10.0 (2026-12-22)
 
 - CP12: galeri variasi dihapus; komentar, teks GUI dan CLI berbahasa Inggris; label tombol tanpa `...`; tombol preset pindah ke bawah preview; tab Desain dirapatkan. Preset warna Sumi (monokrom), Washi (kertas), Emas, Senja menjadi Sumi (mono), Washi (paper), Gold, Dusk (nama lama tetap diterima). Hasil gambar tidak berubah.

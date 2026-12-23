@@ -14,7 +14,7 @@ from . import fonts as fontlib
 from .charsets import KANJI_SETS
 from .cli import load_preset, save_preset, to_cli
 from .core import SAFE_DEFAULT_MARGIN, Cancelled, Options, S, render, safe_zone_px
-from .export import EXPORT_SIZES, logo_paths, save_all, save_logo_set, save_png, sized_paths
+from .export import EXPORT_SIZES, save_all, save_png, sized_paths
 from .shapes import CUSTOM, load_shape_file
 from .themes import COLOR_FIELDS, DEFAULT_THEME, PRESETS, get_theme, hex_to_rgb, random_theme, rgb_to_hex
 
@@ -254,7 +254,6 @@ class App(tk.Tk):
         ttk.Combobox(
             er, textvariable=self.export_size, values=[str(n) for n in EXPORT_SIZES], width=6, state="readonly"
         ).pack(side="left", padx=6)
-        ttk.Button(eb, text="Set logo (.ico)", command=self.save_logo).pack(anchor="w", pady=(6, 0))
         zb = ttk.LabelFrame(f, text="Safe zone (content is not cut off)", padding=8)
         zb.pack(fill="x", pady=(3, 0))
         r = ttk.Frame(zb)
@@ -417,7 +416,7 @@ class App(tk.Tk):
         self.btn_cancel.pack(side="left", padx=4)
         ttk.Checkbutton(bar, text="Auto-preview", variable=self.auto).pack(side="left", padx=8)
         ttk.Button(bar, text="Save PNG", command=self.save_png).pack(side="right")
-        ttk.Button(bar, text="All sizes", command=self.save_all_sizes).pack(side="right", padx=4)
+        ttk.Button(bar, text="All sizes + .ico", command=self.save_all_sizes).pack(side="right", padx=4)
         pr = ttk.Frame(right)
         pr.grid(row=4, column=0, sticky="w", pady=(6, 0))
         ttk.Button(pr, text="Load preset", command=self.load_preset).pack(side="left")
@@ -752,7 +751,7 @@ class App(tk.Tk):
             self._set_status(f"Saved ({size} px): {p}")
 
     def save_all_sizes(self):
-        """Save all three sizes of the shown image: NAME_1024.png, NAME_512.png, NAME_400.png."""
+        """Save every size of the shown image (NAME_16.png to NAME_1024.png) and NAME.ico."""
         if self.image is None:
             messagebox.showinfo("No image yet", "Create a preview first.")
             return
@@ -764,37 +763,15 @@ class App(tk.Tk):
         )
         if not p:
             return
-        existing = [q for q in sized_paths(p).values() if os.path.exists(q)]
-        if existing and not messagebox.askyesno(
-            "Overwrite file?",
-            "These files exist and will be overwritten:\n" + "\n".join(map(os.path.basename, existing)),
-        ):
-            return
-        done = save_all(self.image, p)
-        self._set_status("Saved: " + ", ".join(os.path.basename(q) for q in done))
-
-    def save_logo(self):
-        """Save an app logo set: NAME_16.png to NAME_1024.png and NAME.ico."""
-        if self.image is None:
-            messagebox.showinfo("No image yet", "Create a preview first.")
-            return
-        p = filedialog.asksaveasfilename(
-            title="Base name of the logo set (size is appended)",
-            defaultextension=".png",
-            filetypes=[("PNG", "*.png")],
-            initialfile=f"logo_{self.mode.get()}_{self.seed.get()}.png",
-        )
-        if not p:
-            return
-        pngs, ico = logo_paths(p)
+        pngs, ico = sized_paths(p)
         existing = [q for q in (*pngs.values(), ico) if os.path.exists(q)]
         if existing and not messagebox.askyesno(
             "Overwrite file?",
             "These files exist and will be overwritten:\n" + "\n".join(map(os.path.basename, existing)),
         ):
             return
-        done = save_logo_set(self.image, p)
-        self._set_status(f"Logo set saved ({len(done)} files): {os.path.basename(ico)} and a PNG per size")
+        done = save_all(self.image, p)
+        self._set_status(f"Saved {len(done)} files: {os.path.basename(ico)} and a PNG per size")
 
     def load_shape_file(self):
         """Choose a custom shape JSON file; it is checked first so format errors show at once."""

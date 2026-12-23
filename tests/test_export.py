@@ -12,7 +12,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from agje import core, export, fonts
 from agje.cli import build_parser, load_preset, main, options_from_args, to_cli
@@ -32,7 +32,7 @@ class ExportImageTests(unittest.TestCase):
         for size in export.EXPORT_SIZES:
             self.assertEqual(export.export_image(img, size).size, (size, size))
         self.assertIs(export.export_image(img, 1024), img)  # 1024 is not changed at all
-        for bad in (0, 256, 2048, "512", None):
+        for bad in (0, 20, 2048, "512", None):
             with self.assertRaises(ValueError):
                 export.export_image(img, bad)
 
@@ -40,8 +40,6 @@ class ExportImageTests(unittest.TestCase):
         # white disc on a transparent background: after shrinking, the edge must not turn gray or dark
         img = Image.new("RGBA", (core.S, core.S), (0, 0, 0, 0))
         mask = Image.new("L", img.size, 0)
-        from PIL import ImageDraw
-
         ImageDraw.Draw(mask).ellipse((200, 200, 800, 800), fill=255)
         img.paste((255, 255, 255, 255), mask=mask)
         small = np.asarray(export.export_image(img, 400), np.int16)
@@ -49,12 +47,73 @@ class ExportImageTests(unittest.TestCase):
         self.assertGreater(visible.sum(), 1000)
         self.assertGreaterEqual(small[:, :, :3][visible].min(), 250)
 
-    def test_sized_paths(self):
-        paths = export.sized_paths(os.path.join("a", "b", "hasil.png"))
-        self.assertEqual(
-            list(paths.values()),
-            [os.path.join("a", "b", f"hasil_{n}.png") for n in (1024, 512, 400)],
-        )
+    def test_every_listed_size(self):
+        self.assertEqual(export.EXPORT_SIZES, (16, 24, 32, 48, 64, 128, 256, 400, 512, 1024))
+
+    def test_circle_edge_keeps_its_color(self):
+        """Sharpening and resizing must not add a dark or light rim around a transparent edge."""
+        for hidden in ((0, 0, 0), (255, 255, 255)):
+            img = Image.new("RGBA", (core.S, core.S), (*hidden, 0))
+            mask = Image.new("L", img.size, 0)
+            ImageDraw.Draw(mask).ellipse((0, 0, core.S - 1, core.S - 1), fill=255)
+            img.paste((150, 40, 60, 255), mask=mask)
+            for size in export.EXPORT_SIZES:
+                a = np.asarray(export.export_image(img, size), np.int16)
+                seen = a[:, :, :3][a[:, :, 3] > 8]
+                self.assertLessEqual(np.abs(seen - (150, 40, 60)).max(), 2, (hidden, size))
+
+
+def _dots(bg, ink):
+    """Fine dot pattern (6 px dots on a 14 px grid) inside a plain margin, like small fill characters."""
+    img = Image.new("RGB", (core.S, core.S), bg)
+    d = ImageDraw.Draw(img)
+    for y in range(128, 896, 14):
+        for x in range(128, 896, 14):
+            d.rectangle((x, y, x + 5, y + 5), fill=ink)
+    return img
+
+
+def _gray(im):
+    return np.asarray(im.convert("L"), np.float32)
+
+
+def _edges(im):
+    g = _gray(im)
+    return np.abs(np.diff(g, axis=0)).mean() + np.abs(np.diff(g, axis=1)).mean()
+
+
+class SmallSizeQualityTests(unittest.TestCase):
+    DARK = _dots((8, 8, 12), (230, 230, 230))
+    LIGHT = _dots((236, 228, 212), (30, 30, 30))
+
+    def test_sharper_than_plain_lanczos(self):
+        for name, img in (("dark", self.DARK), ("light", self.LIGHT)):
+            for size in (128, 256, 400, 512):
+                plain = img.resize((size, size), Image.LANCZOS)
+                out = export.export_image(img, size)
+                self.assertGreater(_edges(out), _edges(plain) * 1.05, (name, size))
+
+    def test_dark_background_is_mixed_in_linear_light(self):
+        """Thin light ink on dark keeps its brightness (sRGB averaging would dim it)."""
+        plain = self.DARK.resize((64, 64), Image.LANCZOS)
+        out = export.export_image(self.DARK, 64)
+        self.assertGreater(_gray(out)[16:48, 16:48].mean(), _gray(plain)[16:48, 16:48].mean() + 10)
+
+    def test_light_background_is_not_washed_out(self):
+        plain = self.LIGHT.resize((64, 64), Image.LANCZOS)
+        out = export.export_image(self.LIGHT, 64)
+        self.assertLess(abs(_gray(out)[16:48, 16:48].mean() - _gray(plain)[16:48, 16:48].mean()), 4)
+
+    def test_save_all_writes_every_size_and_ico(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            written = export.save_all(self.DARK, os.path.join(tmp, "a.png"))
+            self.assertEqual(len(written), len(export.EXPORT_SIZES) + 1)
+            for size in export.EXPORT_SIZES:
+                with Image.open(os.path.join(tmp, f"a_{size}.png")) as im:
+                    self.assertEqual(im.size, (size, size))
+            with Image.open(os.path.join(tmp, "a.ico")) as ico:
+                expect = sorted((s, s) for s in export.EXPORT_SIZES if s <= export.ICO_MAX)
+                self.assertEqual(sorted(ico.info["sizes"]), expect)
 
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
@@ -96,7 +155,13 @@ class CliAndPresetTests(unittest.TestCase):
             build_parser().parse_args(["glyphfill", "--size", "300"])
 
     def test_removed_flags_rejected_by_parser(self):
-        for flag in (["--transparent"], ["--fill-mode", "stroke"], ["--skeleton", "a"], ["--stroke-layout", "lanes"]):
+        for flag in (
+            ["--transparent"],
+            ["--fill-mode", "stroke"],
+            ["--skeleton", "a"],
+            ["--stroke-layout", "lanes"],
+            ["--logo-set"],
+        ):
             with self.subTest(flag), self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                 build_parser().parse_args(["glyphfill", *flag])
 
@@ -187,15 +252,16 @@ class CliSaveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "b.png")
             text = self._run([*self.ARGS, "--circle", "--all-sizes", "--out", out])
-            self.assertEqual(text.count("Saved:"), 3)
+            self.assertEqual(text.count("Saved:"), len(export.EXPORT_SIZES) + 1)
             self.assertFalse(os.path.exists(out))  # only size-named files
             for size in export.EXPORT_SIZES:
                 with Image.open(os.path.join(tmp, f"b_{size}.png")) as im:
                     self.assertEqual((im.size, im.mode), ((size, size), "RGBA"))
                     self.assertEqual(im.getchannel("A").getextrema()[0], 0)  # circle crop corners are transparent
+            self.assertTrue(os.path.exists(os.path.join(tmp, "b.ico")))
 
     def test_all_sizes_same_picture(self):
-        """All three sizes come from one render: the 512 version equals the shrunk 1024."""
+        """All sizes come from one render: the 512 version equals the shrunk 1024."""
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "c.png")
             self._run([*self.ARGS, "--all-sizes", "--out", out])
@@ -205,27 +271,27 @@ class CliSaveTests(unittest.TestCase):
 
 
 @unittest.skipUnless(_have_font(), "no Japanese font on this system")
-class LogoSetTests(unittest.TestCase):
-    """App logo set (CP11): a PNG per size and one .ico with all sizes up to 256 px."""
+class IcoTests(unittest.TestCase):
+    """All sizes: a PNG per size and one .ico with all sizes up to 256 px."""
 
     def _save(self, tmp, **kw):
         img = core.render(core.Options(**{**SMALL, **kw}))
-        return export.save_logo_set(img, os.path.join(tmp, "logo.png"))
+        return export.save_all(img, os.path.join(tmp, "logo.png"))
 
     def test_png_sizes_and_ico_contents(self):
         with tempfile.TemporaryDirectory() as tmp:
             written = self._save(tmp)
-            self.assertEqual(len(written), len(export.LOGO_SIZES) + 1)
-            for size in export.LOGO_SIZES:
+            self.assertEqual(len(written), len(export.EXPORT_SIZES) + 1)
+            for size in export.EXPORT_SIZES:
                 with Image.open(os.path.join(tmp, f"logo_{size}.png")) as im:
                     self.assertEqual(im.size, (size, size))
             with Image.open(os.path.join(tmp, "logo.ico")) as ico:
-                expect = sorted((s, s) for s in export.LOGO_SIZES if s <= export.ICO_MAX)
+                expect = sorted((s, s) for s in export.EXPORT_SIZES if s <= export.ICO_MAX)
                 self.assertEqual(sorted(ico.info["sizes"]), expect)
                 self.assertNotIn((512, 512), ico.info["sizes"])  # .ico holds nothing above 256 px
 
     def test_ico_frames_are_the_exported_pngs(self):
-        """.ico frames equal the PNG of that size (LANCZOS from 1024), not resized again by Pillow."""
+        """.ico frames equal the PNG of that size (made from 1024), not resized again by Pillow."""
         with tempfile.TemporaryDirectory() as tmp:
             self._save(tmp)
             with Image.open(os.path.join(tmp, "logo.ico")) as ico:
@@ -241,37 +307,6 @@ class LogoSetTests(unittest.TestCase):
             with Image.open(os.path.join(tmp, "logo.ico")) as ico:
                 ico.size = (64, 64)
                 self.assertEqual(ico.convert("RGBA").getchannel("A").getextrema()[0], 0)
-
-    def test_cli_logo_set(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = os.path.join(tmp, "k.png")
-            with contextlib.redirect_stdout(io.StringIO()) as buf:
-                main(
-                    [
-                        "glyphfill",
-                        "--big-char",
-                        "\u611b",
-                        "--fill-attempts",
-                        "6000",
-                        "--logo-set",
-                        "--size",
-                        "512",
-                        "--out",
-                        out,
-                    ]
-                )
-            self.assertEqual(buf.getvalue().count("Saved:"), len(export.LOGO_SIZES) + 1)
-            self.assertTrue(os.path.exists(os.path.join(tmp, "k.ico")))
-            self.assertFalse(os.path.exists(out))  # only size-named files
-
-
-class LogoPathTests(unittest.TestCase):
-    def test_logo_paths(self):
-        pngs, ico = export.logo_paths(os.path.join("x", "hasil.png"))
-        self.assertEqual(pngs[16], os.path.join("x", "hasil_16.png"))
-        self.assertEqual(pngs[1024], os.path.join("x", "hasil_1024.png"))
-        self.assertEqual(ico, os.path.join("x", "hasil.ico"))
-        self.assertEqual(tuple(pngs), export.LOGO_SIZES)
 
 
 if __name__ == "__main__":

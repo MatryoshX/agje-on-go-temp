@@ -16,7 +16,7 @@ from test_safe_zone import content_mask, outside_zone_mask
 
 from agje import core, fonts, glyphfill, shapes
 from agje.cli import build_parser, load_preset, options_from_args, to_cli
-from agje.export import export_image_any
+from agje.export import export_image
 
 S = core.S
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
@@ -211,7 +211,7 @@ class RenderTests(unittest.TestCase):
             )
             for size in (16, 32):
                 with self.subTest(name=name, size=size):
-                    small = np.asarray(export_image_any(img, size).convert("L"), float)
+                    small = np.asarray(export_image(img, size).convert("L"), float)
                     m = np.asarray(mask.resize((size, size), Image.BOX), float) / 255
                     contrast = small[m > 0.95].mean() - small[m < 0.05].mean()
                     self.assertGreater(contrast, 50)

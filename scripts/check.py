@@ -153,27 +153,27 @@ def check_export():
 
 
 def check_shapes():
-    """Render an icon-shaped glyphfill (heart) via the CLI as a logo set: PNG 16 to 1024 and .ico up to 256."""
+    """Render an icon-shaped glyphfill (heart) via the CLI in all sizes: PNG 16 to 1024 and .ico up to 256."""
     from agje import fonts
-    from agje.export import ICO_MAX, LOGO_SIZES
+    from agje.export import EXPORT_SIZES, ICO_MAX
 
     try:
         fonts.default_font()
     except RuntimeError:
-        report("LEWAT", "uji bentuk ikon dan set logo (tidak ada font Jepang di sistem)")
+        report("LEWAT", "uji bentuk ikon dan semua ukuran (tidak ada font Jepang di sistem)")
         return
     from PIL import Image
 
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "ikon.png"
         cmd = [sys.executable, "nirmana.py", "glyphfill", "--shape", "heart", "--fill-attempts", "8000"]
-        cmd += ["--logo-set", "--out", str(out)]
+        cmd += ["--all-sizes", "--out", str(out)]
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        ok = proc.returncode == 0 and all((Path(tmp) / f"ikon_{n}.png").exists() for n in LOGO_SIZES)
+        ok = proc.returncode == 0 and all((Path(tmp) / f"ikon_{n}.png").exists() for n in EXPORT_SIZES)
         if ok:
             with Image.open(Path(tmp) / "ikon.ico") as ico:
-                ok = sorted(ico.info["sizes"]) == sorted((n, n) for n in LOGO_SIZES if n <= ICO_MAX)
-        report("OK" if ok else "GAGAL", "bentuk ikon (hati) lewat CLI menghasilkan set logo: PNG per ukuran dan .ico")
+                ok = sorted(ico.info["sizes"]) == sorted((n, n) for n in EXPORT_SIZES if n <= ICO_MAX)
+        report("OK" if ok else "GAGAL", "bentuk ikon (hati) lewat CLI menghasilkan semua ukuran PNG dan .ico")
         if not ok:
             for line in (proc.stdout + proc.stderr).strip().splitlines()[-10:]:
                 print("        " + line)
