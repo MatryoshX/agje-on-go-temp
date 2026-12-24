@@ -5,3 +5,9 @@
 *.toml text eol=lf
 *.json text eol=lf
 *.png binary
+*.cs text eol=lf
+*.xaml text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.slnx text eol=lf
+*.ico binary

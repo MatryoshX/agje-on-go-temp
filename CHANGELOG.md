@@ -1,7 +1,13 @@
 # Catatan perubahan
 
 Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/ROADMAP.md`
-(bagian "Catatan perubahan"). Versi program ada di `agje/__init__.py`.
+(bagian "Catatan perubahan"). Versi program ada di `native/Directory.Build.props`
+(versi Python berhenti di 0.12.0).
+
+## 0.13.0 (2026-12-24)
+
+- CP15: kerangka aplikasi native (C#, WPF, .NET 10): pustaka inti, jendela awal, tes, CI Windows.
+- `docs/GUIDELINES.md` menjadi penunjuk ke repo guideline.
 
 ## 0.12.0 (2026-12-23)
 

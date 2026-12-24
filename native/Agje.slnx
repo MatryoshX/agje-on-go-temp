@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Agje.App/Agje.App.csproj" />
+  <Project Path="Agje.Core/Agje.Core.csproj" />
+  <Project Path="Agje.Tests/Agje.Tests.csproj" />
+</Solution>

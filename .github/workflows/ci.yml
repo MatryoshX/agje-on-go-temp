@@ -39,3 +39,15 @@ jobs:
 
       - name: Pemeriksaan (format, lint, tes, versi)
         run: python scripts/check.py
+
+  native:
+    name: Build dan tes (.NET 10, Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet build native/Agje.slnx -c Release
+      - run: dotnet run --project native/Agje.Tests -c Release --no-build
+      - run: dotnet format whitespace native/Agje.slnx --verify-no-changes

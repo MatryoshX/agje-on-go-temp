@@ -1,0 +1,10 @@
+<Window x:Class="Agje.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Avatar Generator: Japan Edition" Icon="app.ico"
+        Width="1080" Height="700" WindowStartupLocation="CenterScreen">
+    <DockPanel Margin="16">
+        <TextBlock x:Name="Summary" DockPanel.Dock="Top" Margin="0,0,0,12" TextWrapping="Wrap" />
+        <ListBox x:Name="ThemeList" DisplayMemberPath="Name" />
+    </DockPanel>
+</Window>

@@ -47,4 +47,10 @@ saat ini tidak terjangkau dari sandbox, sehingga paket luar tidak bisa dipulihka
 
 | CP | Status | Tag git | Tanggal |
 |---|---|---|---|
-| CP15 | Belum dikerjakan | - | - |
+| CP15 | Menunggu verifikasi pemilik | - | - |
+
+## 7. Catatan perubahan
+
+- 2026-12-24, CP15: tes memakai runner sendiri tanpa dependensi NuGet; jendela awal menampilkan versi, tema,
+  dan jumlah karakter; guideline dipindah ke repo terpisah; letak kode di `native/`; versi program kini di
+  `native/Directory.Build.props`.

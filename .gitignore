@@ -17,3 +17,7 @@ fonts/*
 Thumbs.db
 .vscode/
 .idea/
+
+# .NET build output
+native/**/bin/
+native/**/obj/

@@ -50,13 +50,25 @@ def run(cmd, message, hint=""):
 
 
 def check_version():
-    """The version in agje/__init__.py must match the top CHANGELOG.md entry."""
-    from agje import __version__
-
+    """The version in native/Directory.Build.props must match the top CHANGELOG.md entry."""
+    props = (ROOT / "native" / "Directory.Build.props").read_text(encoding="utf-8")
+    version = re.search(r"<Version>([^<]+)</Version>", props).group(1)
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     m = re.search(r"^## (\d+\.\d+\.\d+)", text, re.M)
     top = m.group(1) if m else None
-    report("OK" if top == __version__ else "GAGAL", f"versi program {__version__} sama dengan CHANGELOG ({top})")
+    report("OK" if top == version else "GAGAL", f"versi native {version} sama dengan CHANGELOG ({top})")
+
+
+def check_native():
+    """Run the C# core tests when a .NET 10 SDK is installed."""
+    try:
+        sdks = subprocess.run(["dotnet", "--list-sdks"], capture_output=True, text=True).stdout
+    except FileNotFoundError:
+        sdks = ""
+    if not any(line.startswith("10.") for line in sdks.splitlines()):
+        report("LEWAT", "tes native (.NET SDK 10 tidak ditemukan)")
+        return
+    run(["dotnet", "run", "--project", "native/Agje.Tests"], "tes native")
 
 
 def check_git_hygiene():
@@ -194,6 +206,7 @@ def main():
     )
     run([py, "-m", "unittest", "discover", "-s", "tests"], "tes unit lulus")
     check_version()
+    check_native()
     check_git_hygiene()
     if args.fast:
         report("LEWAT", "uji render (--fast)")
