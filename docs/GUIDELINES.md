@@ -1,6 +1,12 @@
 # Guideline Proyek Coding dan Git
 
-Versi 1.1 | 11 Desember 2026 | Disusun dari repo Credential Manager (`MatryoshX/cm-on-go-temp`, sampai commit `679ec04` = CP13.1)
+Versi 1.2 | 23 Desember 2026 | Disusun dari repo Credential Manager (`MatryoshX/cm-on-go-temp`, sampai commit `679ec04` = CP13.1)
+
+### Yang berubah di versi 1.2
+
+- **Baru:** bagian 6.6 (alur rilis: langkah netral bahasa dan peta artefak per bahasa).
+- Templat CD di Lampiran E diganti templat rilis berupa draf yang diterbitkan pemilik.
+- **Dihapus:** bagian 14 dan catatan status proyek lain; hal khusus proyek ditulis di dokumen acuan proyeknya.
 
 ### Yang berubah di versi 1.1
 
@@ -8,7 +14,6 @@ Versi 1.1 | 11 Desember 2026 | Disusun dari repo Credential Manager (`MatryoshX/
 - **Baru:** bagian 5.4 (branch, issue, dan pull request untuk proyek satu orang), bagian 6.5 (CI/CD), Lampiran E (templat CI).
 - **Tag ringan vs beranotasi** dijelaskan dan diuji langsung (bagian 5.1).
 - **Dua nama author di CM** bukan lagi "celah": penyebabnya identitas dummy di awal, sudah diganti (bagian 5.3).
-- Bagian 14 sekarang mencatat penerapan nyata di Avatar Generator (CP3, v0.2.1).
 
 ## Cara memakai dokumen ini
 
@@ -72,7 +77,7 @@ Credential Manager memakai tingkat **Ketat**. Catatan: pembagian tiga tingkat in
 | `docs/ROADMAP-V2.md` | Fase lanjutan: tujuan, keputusan baru, perubahan terhadap kontrak lama, aturan tambahan, pemetaan CP, pelacak dan catatan perubahan fase ini | Dibuat saat fase pertama selesai, supaya dokumen lama tidak ditulis ulang. Aturan lama tetap berlaku kecuali disebut diganti |
 | `docs/SETUP-<OS>.md` | Memasang alat dari nol, langkah demi langkah, tabel masalah umum, konsep teknis yang muncul | Ditulis untuk pemilik non-programmer |
 | `docs/PANDUAN-*.md`, `BACKUP-*.md`, `...-HILANG.md` | Panduan pemakaian, pemulihan, prosedur darurat | Menyatakan juga apa yang TIDAK dilindungi |
-| `docs/FONTS.md`, `docs/ICONS.md` | Asal, versi, lisensi, dan cara membuat ulang aset pihak ketiga yang ikut dikemas | Pola yang layak ditiru untuk aset apa pun (contoh di Avatar Generator: `docs/DATA.md`) |
+| `docs/FONTS.md`, `docs/ICONS.md` | Asal, versi, lisensi, dan cara membuat ulang aset pihak ketiga yang ikut dikemas | Pola yang layak ditiru untuk aset apa pun (mis. `docs/DATA.md` untuk data) |
 | `CHANGELOG.md` [Saran] | Satu sampai tiga baris per versi, terbaru di atas | Ringkas; rincian keputusan tetap di catatan perubahan roadmap. Versi program dan entri teratas harus sama |
 | `scripts/` | Skrip verifikasi per CP, skrip build, fungsi bersama | Lihat bagian 6 |
 
@@ -282,6 +287,49 @@ Templat ada di Lampiran E.
 
 ---
 
+### 6.6 Alur rilis [Saran]
+
+**Rilis** adalah versi yang sengaja disiapkan untuk dipakai: ada tag, catatan, dan (bila perlu) berkas jadi yang bisa diunduh. Tidak setiap CP harus dirilis. Alur ini belum dipakai di CM; anggap usulan sampai dijalankan sekali.
+
+#### Langkah (berlaku untuk bahasa apa pun)
+
+1. **Siapkan:** `check` dan CI hijau, versi di manifes sama dengan entri teratas `CHANGELOG.md`, verifikasi manual CP selesai.
+2. **Tag** beranotasi `vX.Y.Z` pada commit yang sudah diverifikasi, lalu push.
+3. **Bangun di CI** dari tag itu (bukan dari komputer sendiri), satu job per OS bila hasilnya berkas khusus OS. CI menjalankan `check` lebih dulu dan menolak bila versi tag tidak sama dengan versi program.
+4. **Uji asap artefak:** jalankan berkas hasil build (mis. `--help` atau membuat satu keluaran), bukan hanya kode sumbernya. Berkas yang dikemas sering gagal karena aset tidak ikut atau jalur berkas berubah.
+5. **Lampirkan** artefak, `SHA256SUMS.txt`, dan teks lisensi pihak ketiga yang ikut dikemas ke GitHub Release berstatus **draf**.
+6. **Pemilik mengunduh draf,** mencobanya di mesin target, lalu menekan *Publish*.
+7. **Jangan menimpa rilis yang sudah terbit.** Kesalahan diperbaiki dengan versi baru.
+
+Prinsip keamanan rilis:
+
+- Izin menulis (`contents: write`) hanya di workflow rilis; CI biasa tetap `contents: read`.
+- Untuk repo publik, tambahkan *artifact attestation* GitHub (bukti bahwa berkas dibangun oleh workflow repo itu); diperiksa dengan `gh attestation verify <berkas> --repo <pemilik>/<repo>`. Checksum saja hanya mendeteksi unduhan rusak, bukan membuktikan asal.
+- Berkas tanpa tanda tangan kode memicu peringatan Windows SmartScreen atau macOS Gatekeeper, dan kadang salah dikenali antivirus. Tanda tangan kode berbayar; untuk pemakaian pribadi cukup dicatat di catatan rilis.
+
+#### Peta artefak per bahasa
+
+Dari pengetahuan umum, bukan hasil uji di proyek ini; periksa dokumentasi alat sebelum dipakai.
+
+| Bahasa | Perintah build rilis | Artefak | Lintas OS |
+|---|---|---|---|
+| Rust | `cargo build --release --locked` | binary / `.exe` | satu runner per OS (paling sederhana) |
+| Python | `pyinstaller` (aplikasi) atau `python -m build` (pustaka) | folder/`.exe` atau wheel | PyInstaller **tidak** lintas OS: satu runner per OS |
+| JavaScript / TypeScript | `npm ci` lalu `npm run build` atau `npm pack` | berkas web statis atau paket `.tgz` | tidak bergantung OS (kecuali modul native) |
+| Go | `go build -trimpath` dengan `GOOS`/`GOARCH` | binary | bisa lintas OS dari satu runner (tanpa cgo) |
+| Java / Kotlin | `./gradlew build`, `jpackage` untuk installer | `.jar` atau installer | `.jar` sekali; installer per OS |
+| C# / .NET | `dotnet publish -c Release -r <rid> --self-contained` | folder atau `.exe` | ditentukan `<rid>` |
+| Dart / Flutter | `flutter build <target> --release` atau `dart compile exe` | paket aplikasi / binary | satu runner per OS target |
+| Lua | arsip sumber atau `luarocks pack` | `.zip` atau rock | tidak bergantung OS (tanpa modul C) |
+| PHP | `composer install --no-dev` lalu arsip | `.zip` | tidak bergantung OS |
+| Ruby | `gem build` | `.gem` | tidak bergantung OS (tanpa ekstensi native) |
+| C / C++ | `cmake --build <dir> --config Release`, `cpack` | binary / installer | satu runner per OS |
+| Shell | arsip sumber | `.tar.gz` / `.zip` | sesuai shell targetnya |
+
+Untuk alat pribadi yang dipakai dari kode sumber, rilis cukup berupa tag, catatan, dan arsip sumber otomatis dari GitHub.
+
+---
+
 ## 7. Standar kode (netral bahasa)
 
 Bagian 7.1 berlaku untuk bahasa apa pun. Perintah konkret per bahasa ada di 7.2.
@@ -294,7 +342,7 @@ Bagian 7.1 berlaku untuk bahasa apa pun. Perintah konkret per bahasa ada di 7.2.
 - [CM] Kebijakan fitur berbahaya (di CM: `unsafe`) bukan larangan permanen. Pengecualian diputuskan tertulis dan bersama: `forbid` diganti `deny`, `unsafe` hanya di satu modul terisolasi, tiap blok punya komentar `// SAFETY:`, dan bagian itu dilaporkan sebagai area risiko yang diuji di mesin pemilik.
 - [CM] **Logika bisnis terpisah dari transport dan tampilan.** Modul seperti `vault`, `generator`, `clipboard` tidak tahu apa pun tentang HTTP atau JSON. `api` hanya menerjemahkan, dan JavaScript hanya menampilkan. Hasilnya, jendela atau antarmuka bisa diganti tanpa menulis ulang logika.
 - [CM] Sisi browser memakai `textContent` dan DOM, tanpa `innerHTML`. CSP ketat dan tidak dilonggarkan kecuali satu arahan yang diputuskan tertulis.
-- [CM] Pisahkan pustaka dari pintu masuk agar tes bisa memanggil logika. Di CM (Rust): `lib.rs` + `main.rs`. Padanan: Python paket `agje/` + `nirmana.py`; JavaScript modul + `bin/`; Go `internal/` + `cmd/`.
+- [CM] Pisahkan pustaka dari pintu masuk agar tes bisa memanggil logika. Di CM (Rust): `lib.rs` + `main.rs`. Padanan: Python paket `app/` + `main.py`; JavaScript modul + `bin/`; Go `internal/` + `cmd/`.
 - [CM] Aturan lintas CP dicatat sebagai **aturan tambahan** bernomor di dokumen acuan fase terbaru, bukan diselipkan di komentar.
 ### 7.2 Peta alat per bahasa [Saran]
 
@@ -452,7 +500,7 @@ Hal yang **tidak** ditemukan di repo CM. Semuanya opsional dan menjadi keputusan
 |---|---|---|
 | `LICENSE` | Tidak ada berkas lisensi (`Cargo.toml` memakai `publish = false`) | Bila repo publik, tambahkan lisensi (mis. MIT) atau nyatakan "semua hak dilindungi" dengan jelas |
 | Branch dan pull request | Semua commit langsung di `main` | Tidak wajib untuk proyek satu orang; lihat bagian 5.4 untuk kapan berguna |
-| CI (GitHub Actions) | Tidak ada. Verifikasi hanya skrip lokal dan manual | Lihat bagian 6.5 dan Lampiran E. Sudah diterapkan di Avatar Generator (CP3) |
+| CI (GitHub Actions) | Tidak ada. Verifikasi hanya skrip lokal dan manual | Lihat bagian 6.5 dan Lampiran E. |
 | `CHANGELOG.md` | Riwayat ada di bagian catatan perubahan `ROADMAP-V2.md` (sangat rinci, sekitar 340 baris) | Tambahkan changelog ringkas (satu sampai tiga baris per versi) di akar repo dan biarkan catatan rinci di roadmap |
 | Status di `README.md` | Satu paragraf "Status saat ini" yang sangat panjang berisi riwayat CP0 sampai CP13.1 | Ringkas jadi 3 sampai 5 baris (versi, status, tautan changelog) |
 | Tag | Ringan (*lightweight*), 19 tag, didorong satu per satu | Bagian 5.1: tag beranotasi untuk rilis dan `push.followTags` |
@@ -461,27 +509,6 @@ Hal yang **tidak** ditemukan di repo CM. Semuanya opsional dan menjadi keputusan
 | Pemindaian rahasia | Hanya `.gitignore` dan disiplin | Aktifkan *secret scanning* di GitHub dan/atau pemeriksa pra-commit |
 | Dependabot atau audit dependensi | Tidak ada | `cargo audit` atau Dependabot, dengan pelaporan setiap kali dependensi berubah |
 | Templat issue/PR | Tidak ada | Tidak perlu untuk proyek satu orang |
-
----
-
-## 14. Penerapan ke proyek Avatar Generator: Japan Edition (CP3, v0.2.1) [Saran]
-
-Tingkat: **Ringan**. Dokumen acuan: `docs/ROADMAP.md`. Keadaan setelah CP3 (paket sudah dikirim; belum diverifikasi pemilik dan CI belum pernah berjalan di GitHub):
-
-| Hal | Keadaan |
-|---|---|
-| Dokumen acuan | `docs/ROADMAP.md`: keputusan terkunci, penyimpangan, aturan proyek, daftar CP1-CP3, backlog, pelacak, catatan perubahan |
-| README | Status satu baris, lencana CI, tautan ke ROADMAP, CHANGELOG, GUIDELINES; bagian "Pengembangan" |
-| `CHANGELOG.md` | Ada; versi program dicocokkan dengannya oleh `check.py` |
-| Satu perintah check | `scripts/check.py` (format, lint, kompilasi, tes, versi, kebersihan git, render) |
-| Lint dan format | `ruff` (konfigurasi di `pyproject.toml`, versi dikunci di `requirements-dev.txt`); 13 temuan diperbaiki dan 9 berkas diformat ulang |
-| CI | `.github/workflows/ci.yml` (Ubuntu, Python 3.10 dan 3.12, `fonts-noto-cjk`); **belum teruji di GitHub** |
-| Asal-usul data | `docs/DATA.md` dan `scripts/regenerate_kanji.py` (hasil identik dengan daftar yang tertanam) |
-| Git | `.gitattributes`; commit `CPn: ...`; tag `vX.Y.Z` beranotasi (v0.1.0 di commit awal, v0.2.0, v0.2.1) |
-| Konvensi bahasa | **Penyimpangan tercatat** di ROADMAP bagian 4: komentar, docstring, dan teks program berbahasa Indonesia; keputusan akhir ada pada pemilik |
-| Laporan "diuji / belum diuji" | Di catatan perubahan ROADMAP dan `APPLY.md` paket CP3 |
-
-Yang belum dikerjakan: memverifikasi hasil CI pertama, memutuskan bahasa kode, dan (opsional) PR untuk CP berisiko serta CD untuk membangun paket aplikasi saat tag dibuat.
 
 ---
 
@@ -559,7 +586,7 @@ Entri catatan perubahan:
 
 ## Lampiran C. Kerangka skrip verifikasi
 
-Bahasa bebas; di CM berupa PowerShell, di Avatar Generator Python (`scripts/check.py`, lintas OS). Strukturnya:
+Bahasa bebas; di CM berupa PowerShell; untuk lintas OS bisa Python (`scripts/check.py`). Strukturnya:
 
 ```
 # CPn - <apa yang diperiksa>
@@ -629,9 +656,9 @@ Thumbs.db
 
 ## Lampiran E. Templat CI (GitHub Actions) [Saran]
 
-Simpan sebagai `.github/workflows/ci.yml`. Templat ini **belum teruji di GitHub** sampai dijalankan sekali; periksa tab *Actions* setelah push pertama dan kirim log bila ada yang gagal. Sintaks YAML Avatar Generator sudah diperiksa di sandbox, tetapi itu bukan jaminan berjalan.
+Simpan sebagai `.github/workflows/ci.yml`. Templat ini **belum teruji di GitHub** sampai dijalankan sekali; periksa tab *Actions* setelah push pertama dan kirim log bila ada yang gagal. Sintaks yang sudah benar belum menjamin workflow berjalan.
 
-### Python (dipakai di Avatar Generator)
+### Python
 
 ```yaml
 name: CI
@@ -691,7 +718,9 @@ Catatan untuk CM: toolchain `stable` bisa memunculkan peringatan `clippy` baru y
 
 `checkout` > pasang bahasa (dengan cache) > pasang dependensi > jalankan **satu** perintah `check`. Proyek multi-bahasa: satu job per bahasa.
 
-### CD sederhana: rilis saat tag dibuat (opsional)
+### Rilis draf saat tag dibuat (opsional, lihat bagian 6.6)
+
+Simpan sebagai `.github/workflows/release.yml`. **Belum teruji di GitHub.** Versi *action* di lampiran ini bisa tertinggal; cek versi mayor terbaru saat memasang.
 
 ```yaml
 name: Release
@@ -699,19 +728,28 @@ on:
   push:
     tags: ["v*"]
 permissions:
-  contents: write
+  contents: read
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest   # ganti sesuai OS target
+    permissions:
+      contents: write        # membuat rilis
+      id-token: write        # attestation (repo publik)
+      attestations: write
     steps:
-      - uses: actions/checkout@v4
-      # ... langkah membangun artefak ke folder dist/ (bergantung proyek) ...
+      - uses: actions/checkout@v7
+      # 1. pasang bahasa dan dependensi terkunci
+      # 2. jalankan perintah check, cocokkan versi tag dengan versi program
+      # 3. bangun artefak ke dist/ dan uji asap hasilnya
       - name: Checksum
-        run: cd dist && sha256sum * > SHA256.txt
-      - name: Buat rilis
+        run: cd dist && sha256sum * > SHA256SUMS.txt
+      - uses: actions/attest@v4
+        with:
+          subject-path: dist/*
+      - name: Buat draf rilis
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --generate-notes
 ```
 
-Memakai `gh` yang sudah terpasang di runner, jadi tidak perlu *action* pihak ketiga.
+Di runner Windows, ganti `sha256sum` dengan `Get-FileHash` atau jalankan langkahnya dengan `shell: bash`. Memakai `gh` yang sudah terpasang di runner.

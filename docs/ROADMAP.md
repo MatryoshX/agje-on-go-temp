@@ -1,6 +1,6 @@
 # Avatar Generator: Japan Edition - Roadmap
 
-Versi dokumen 1.10 | 2026-12-23 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
+Versi dokumen 1.11 | 2026-12-23 | Tingkat penerapan guideline: **Ringan** (lihat `docs/GUIDELINES.md` bagian 1)
 
 Dokumen acuan proyek ini, untuk pemilik dan asisten AI. Aturan umum ada di `docs/GUIDELINES.md`;
 yang tertulis di sini adalah keputusan khusus proyek dan penyimpangan dari guideline.
@@ -84,6 +84,8 @@ tetap menyebut vortex apa adanya; bagian lain dokumen ini menggambarkan keadaan 
 | CP13 | 0.11.0 | Ekspor digabung: satu daftar ukuran simpan satuan (16, 24, 32, 48, 64, 128, 256, 400, 512, 1024); "Semua ukuran" dan "Set logo" menjadi satu tombol yang menulis semua ukuran dan `.ico`; CLI mengikuti. Ukuran di bawah 1024 diperkecil di ruang warna linear lalu ditajamkan, tanpa mengubah desain | Semua ukuran bisa disimpan satuan dan sekaligus (GUI dan CLI); PNG 1024 identik bit-demi-bit dengan v0.10.0; ukuran kecil terbukti lebih kontras atau tajam daripada LANCZOS biasa lewat tes terukur; potong bulat tanpa pinggiran gelap/terang; pemilik membandingkan 512, 256, 128 secara visual |
 | CP14 | 0.12.0 | Tab `Font & Karakter` dan `Warna` dilebur ke `Desain`, dengan bagian yang bisa dilipat dan panel yang bisa digulir; font dan warna terpisah per mode, tiap mode punya daftar tema sendiri; tata letak panel kanan menyesuaikan jendela 1080 x 700 | Pada 1080 x 700 semua kontrol terjangkau dan preview tidak tertutup; mengubah font atau warna di satu mode tidak mengubah mode lain; isi huruf hanya menampilkan warna yang dipakainya (latar, pengisi, aksen); preset lama tetap terbaca; hasil untuk tema yang sama identik bit-demi-bit dengan v0.11.0 |
 
+Fase native (CP15 dan seterusnya) ada di [ROADMAP-V2.md](ROADMAP-V2.md).
+
 Catatan CP4 sampai CP14: perkiraan ukuran dan versi bersifat usulan. Isi, urutan, dan pemecahan CP yang belum
 dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran dikunci di awal tiap CP.
 
@@ -97,7 +99,6 @@ dikerjakan boleh berubah atas keputusan pemilik dan dicatat di bagian 10. Ukuran
 - Editor bentuk kustom di GUI (CP10 hanya memuat berkas JSON).
 - Ekspor ukuran 2048 px dan SVG.
 - Tema warna dari gambar.
-- Paket aplikasi (`.exe`/`.app`) lewat PyInstaller, dibangun otomatis di CI saat tag rilis dibuat (CD).
 - Matriks CI Windows dan macOS (font sistem berbeda).
 
 Sudah dipindah ke daftar CP (bagian 6): kanji besar yang diisi karakter kecil (CP5), ekspor 512/400 (CP7), dan
@@ -126,7 +127,7 @@ file font di repo.
 | CP11 | Selesai, digabung ke CP10 (satu paket, satu versi v0.9.0) | v0.9.0 | 2026-12-20 (commit `edc6add`) |
 | CP12 | Selesai (check.py semua OK, J1 sampai J6 sesuai, CI hijau) | v0.10.0 | 2026-12-23 (commit `95af5b5`) |
 | CP13 | Selesai (check.py semua OK, K1 sampai K9 sesuai, CI hijau) | v0.11.0 | 2026-12-23 (commit `010f43f`) |
-| CP14 | Menunggu verifikasi pemilik | v0.12.0 | - |
+| CP14 | Selesai (check.py semua OK, L1 sampai L9 sesuai, CI hijau) | v0.12.0 | 2026-12-23 (commit `29578cb`) |
 
 Tanggal "Selesai" = tanggal commit masuk ke GitHub.
 
@@ -476,6 +477,14 @@ Tanggal "Selesai" = tanggal commit masuk ke GitHub.
   agar slider warna tidak terpotong; kontrol warna Glyph fill hanya tiga. (5) Ikut diperbaiki: preview desain lama
   tidak lagi bisa tersimpan dengan nama desain baru.
   Tidak ada perubahan dependensi, format preset, atau kode render.
+- 2026-12-23, verifikasi CP14: `check.py` semua `[OK]`, L1 sampai L9 sesuai, CI hijau; commit `29578cb`, tag `v0.12.0`.
+
+- 2026-12-23, perencanaan (versi dokumen 1.11; tanpa perubahan kode): (1) Hasil ukur di sandbox, tema bawaan:
+  rata-rata kecerahan linear eye 1024 px 0,021, ekspor 400 px 0,027, sedangkan 1024 px yang diperkecil ke 400 dengan
+  LANCZOS biasa 0,015. Keputusan pemilik: PNG 1024 **tidak** diterangkan. (2) Percobaan susunan huruf rapat untuk
+  eye (bidang terisi 12,5% menjadi 17,7%) **ditolak** pemilik karena terlalu padat saat diperbesar. (3) Keputusan
+  pemilik: pindah ke aplikasi native C# + WPF (.NET 10); versi Tkinter disimpan di cabang `tkinter` (dari tag
+  `v0.12.0`). Fase ini dicatat di `docs/ROADMAP-V2.md`. (4) `docs/GUIDELINES.md` 1.2: alur rilis (bagian 6.6).
 
 ## 11. Glosarium singkat
 
