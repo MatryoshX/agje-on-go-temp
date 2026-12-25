@@ -6,7 +6,7 @@ Tersedia lewat **antarmuka grafis (GUI)** dan **baris perintah (CLI)**.
 
 ![GUI](docs/gui.png)
 
-**Versi 0.13.0** (kerangka native; aplikasi Python tetap 0.12.0) | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
+**Versi 0.14.0** (native: daftar font; aplikasi Python tetap 0.12.0) | [![CI](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml/badge.svg)](https://github.com/MatryoshX/agje-on-go-temp/actions/workflows/ci.yml) | [Catatan perubahan](CHANGELOG.md) | [Roadmap](docs/ROADMAP.md) | [Guideline](docs/GUIDELINES.md)
 
 | Mata | Mata (bulat) | Mata (washi) |
 |---|---|---|

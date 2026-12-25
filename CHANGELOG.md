@@ -4,6 +4,10 @@ Format: satu entri per versi, terbaru di atas. Rincian keputusan ada di `docs/RO
 (bagian "Catatan perubahan"). Versi program ada di `native/Directory.Build.props`
 (versi Python berhenti di 0.12.0).
 
+## 0.14.0 (2026-12-25)
+
+- CP16: aplikasi native memindai font Jepang dan menampilkan cakupan kanji, dengan kolom cari dan Rescan. Sumber folder dan aturan saring sama dengan versi Python; tanpa dependensi baru dan belum ada cache.
+
 ## 0.13.0 (2026-12-24)
 
 - CP15: kerangka aplikasi native (C#, WPF, .NET 10): pustaka inti, jendela awal, tes, CI Windows.

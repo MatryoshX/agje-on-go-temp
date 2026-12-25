@@ -4,7 +4,14 @@
         Title="Avatar Generator: Japan Edition" Icon="app.ico"
         Width="1080" Height="700" WindowStartupLocation="CenterScreen">
     <DockPanel Margin="16">
-        <TextBlock x:Name="Summary" DockPanel.Dock="Top" Margin="0,0,0,12" TextWrapping="Wrap" />
-        <ListBox x:Name="ThemeList" DisplayMemberPath="Name" />
+        <TextBlock x:Name="Summary" DockPanel.Dock="Top" Margin="0,0,0,12" />
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button x:Name="Rescan" DockPanel.Dock="Right" Content="Rescan" Padding="16,2" Margin="8,0,0,0"
+                    Click="OnRescan" />
+            <TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox x:Name="Search" VerticalContentAlignment="Center" TextChanged="OnSearch" />
+        </DockPanel>
+        <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,8,0,0" />
+        <ListBox x:Name="FontList" DisplayMemberPath="Label" />
     </DockPanel>
 </Window>

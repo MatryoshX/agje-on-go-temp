@@ -47,10 +47,15 @@ saat ini tidak terjangkau dari sandbox, sehingga paket luar tidak bisa dipulihka
 
 | CP | Status | Tag git | Tanggal |
 |---|---|---|---|
-| CP15 | Menunggu verifikasi pemilik | - | - |
+| CP15 | Selesai (diverifikasi pemilik di Windows) | v0.13.0 | 2026-12-24 |
+| CP16 | Menunggu verifikasi pemilik | - | - |
 
 ## 7. Catatan perubahan
 
 - 2026-12-24, CP15: tes memakai runner sendiri tanpa dependensi NuGet; jendela awal menampilkan versi, tema,
   dan jumlah karakter; guideline dipindah ke repo terpisah; letak kode di `native/`; versi program kini di
   `native/Directory.Build.props`.
+- 2026-12-25, verifikasi CP15: `check.py` semua [OK], M1-M6 sesuai, CI hijau; commit `550732d`.
+- 2026-12-25, CP16: pembaca tabel `name` dan `cmap` ditulis sendiri (tanpa dependensi), meniru fontTools supaya
+  daftar sama; diuji sama pada 270 face di sandbox Linux. Cache belum dibuat. Daftar tema di jendela awal CP15
+  diganti daftar font sampai antarmuka lengkap (CP20). Pustaka gambar belum diputuskan (paling lambat awal CP17).
